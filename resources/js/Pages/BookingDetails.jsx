@@ -6,9 +6,10 @@ import BookingLocationsMap from './Dashboard/BookingLocationsMap';
 
 export default function BookingDetails({ booking, participantRole, hasGcashQr, serviceLocation, providerLocation, distanceKm, isGoogleConnected }) {
     const returnQuery = new URLSearchParams(window.location.search);
-    const backUrl = returnQuery.get('from') === 'notifications'
+    const from = returnQuery.get('from');
+    const backUrl = from === 'notifications'
         ? `/app?tab=notifications${returnQuery.get('mode') === 'client' ? '&mode=client' : ''}`
-        : '/app';
+        : from === 'desktop-bookings' ? '/app?desktop=bookings&mode=client' : '/app';
     const [reason, setReason] = useState('');
     const [method, setMethod] = useState(booking.payment_method || 'cash');
     const [reviewing, setReviewing] = useState(false);
@@ -46,7 +47,7 @@ export default function BookingDetails({ booking, participantRole, hasGcashQr, s
             {success && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{success}</p>}
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             {busy && <p role="status" className="text-sm text-[#647084]">Saving…</p>}
-            <Link href={backUrl} className="inline-flex rounded-lg px-2 py-2 text-sm font-semibold text-[#0965e8]">← {returnQuery.get('from') === 'notifications' ? 'Notifications' : 'Back to dashboard'}</Link>
+            <Link href={backUrl} className="inline-flex rounded-lg px-2 py-2 text-sm font-semibold text-[#0965e8]">← {from === 'notifications' ? 'Notifications' : from === 'desktop-bookings' ? 'My Bookings' : 'Back to dashboard'}</Link>
             <section className="rounded-2xl border border-[#e3e8ef] bg-white p-5 sm:p-7">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#647084]">Booking #{booking.id}</p>
                 <h1 className="mt-2 text-2xl font-semibold">{booking.service_type}</h1>

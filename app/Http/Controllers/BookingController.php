@@ -169,7 +169,7 @@ class BookingController extends Controller
     private function syncCalendar(Booking $booking, ?User $provider, GoogleCalendarSync $calendar): string
     {
         if ($booking->google_event_id) return 'already_synced';
-        if (! $provider?->google_refresh_token) return 'not_connected';
+        if (! $provider?->hasGoogleCalendarConnection()) return 'not_connected';
         $eventId = $calendar->create($booking, $provider, User::find($booking->customer_id));
         if (! $eventId) return 'failed';
         $booking->update(['google_event_id' => $eventId]);

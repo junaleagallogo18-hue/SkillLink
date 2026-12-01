@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ProviderListing;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -28,7 +30,7 @@ class DashboardController extends Controller
         $repairerReviews = [];
 
         if ($user->repairerProfile) {
-            $isGoogleConnected = !empty($user->google_refresh_token);
+            $isGoogleConnected = $user->hasGoogleCalendarConnection();
 
             $schedule = $user->repairerProfile->availabilities()
                 ->orderBy('day_of_week', 'asc')
@@ -92,7 +94,7 @@ class DashboardController extends Controller
                 });
 
             $repairerReviews = \App\Models\Review::where('repairer_id', $user->user_id)
-                ->with('customer')
+                ->with('customer:user_id,name')
                 ->latest()
                 ->get();
         }
@@ -125,25 +127,17 @@ class DashboardController extends Controller
             ];
         }
 
-        $topServices = RepairerProfile::with(['user', 'location', 'availabilities', 'skills'])
+        $providerListings = RepairerProfile::with(ProviderListing::RELATIONS)
             ->where('user_id', '!=', $user->user_id)
             ->latest()
-            ->take(6)
             ->get()
-            ->map(function ($profile) {
-                $mainSkill = $profile->skills->first()->name ?? 'General Repairer';
-                $displayName = $profile->business_name ?? $profile->user->name ?? 'Unknown';
+            ->map(fn (RepairerProfile $profile) => ProviderListing::from($profile));
 
-                return [
-                    'id' => $profile->user->user_id,
-                    'name' => $displayName,
-                    'location' => $profile->location,
-                    'role' => $mainSkill,
-                    'rating' => $profile->rating,
-                    'image' => 'https://ui-avatars.com/api/?background=random&color=fff&name=' . urlencode($displayName),
-                    'repairer_profile' => $profile,
-                ];
-            });
+        $topServices = $providerListings->take(6)->map(fn (array $listing) => [
+            ...$listing,
+            'role' => $listing['repairer_profile']['skills']->first()['name'] ?? 'General Repairer',
+            'rating' => $listing['repairer_profile']['rating'],
+        ]);
 
         $quickAccess = [
             ['name' => 'Repairer', 'iconType' => 'repairer'],
@@ -155,7 +149,8 @@ class DashboardController extends Controller
         // 1. FETCH HISTORY (Completed Jobs)
         $history = Booking::where('customer_id', $user->user_id)
             ->where('status', 'completed')
-            ->with(['repairerProfile', 'review'])
+            ->select(['id', 'repairer_profile_id', 'service_type', 'status', 'scheduled_at', 'updated_at', 'problem_description', 'client_accepted_at'])
+            ->with(['repairerProfile:id,business_name', 'review:id,booking_id,rating'])
             ->withCount('review')
             ->orderBy('review_count', 'asc')
             ->orderBy('scheduled_at', 'desc')
@@ -163,7 +158,7 @@ class DashboardController extends Controller
 
         $completionJobs = Booking::where('customer_id', $user->user_id)
             ->whereIn('status', ['completion_requested', 'completion_disputed'])
-            ->with('repairerProfile')
+            ->select(['id', 'service_type', 'status', 'completion_issue_reason'])
             ->latest()
             ->get();
 
@@ -235,18 +230,11 @@ class DashboardController extends Controller
         ];
 
         return Inertia::render('Dashboard', [
-            'auth' => ['user' => $user],
+            'auth' => ['user' => $user->only(['user_id', 'name', 'role', 'is_repairer', 'is_admin'])],
             'userLocation' => $user->location,
             'isRepairer' => $user->isRepairer ?? false,
 
-            'repairers' => User::where('user_id', '!=', Auth::id())
-                ->has('repairerProfile')
-                ->with([
-                    'repairerProfile.location',
-                    'repairerProfile.skills',
-                    'repairerProfile.availabilities'
-                ])
-                ->get(),
+            'repairers' => $providerListings,
 
             'profile' => $user->repairerProfile,
             'schedule' => $schedule,

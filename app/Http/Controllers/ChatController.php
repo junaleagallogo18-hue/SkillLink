@@ -27,7 +27,7 @@ class ChatController extends Controller
         }
 
         // Return messages with the sender info so the UI can show names/avatars
-        return response()->json($conversation->messages()->with('sender')->get());
+        return response()->json($conversation->messages()->with('sender:user_id,name')->get());
     }
 
     // 2. Send message
@@ -68,7 +68,7 @@ class ChatController extends Controller
         });
 
         // E. Load sender info for the frontend
-        $message->load('sender');
+        $message->load('sender:user_id,name');
 
         // Broadcasting is optional; the saved message remains available through polling.
         try {

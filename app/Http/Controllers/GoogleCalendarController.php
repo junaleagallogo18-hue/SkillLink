@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
-use Illuminate\Support\Facades\Auth;
 
 class GoogleCalendarController extends Controller
 {
-    public function connect()
+    public function connect(Request $request)
     {
+        $request->session()->put('google_oauth_intent', 'calendar:'.$request->user()->getKey());
         return Socialite::driver('google')
             ->scopes(['https://www.googleapis.com/auth/calendar.events'])
             ->with(['access_type' => 'offline', 'prompt' => 'consent'])
@@ -17,25 +17,29 @@ class GoogleCalendarController extends Controller
             ->redirect();
     }
 
-    public function callback()
+    public function callback(Request $request)
     {
+        if ($request->session()->get('google_oauth_intent') !== 'calendar:'.$request->user()->getKey()) {
+            return redirect()->route('dashboard')->with('error', 'Start Google Calendar connection again.');
+        }
+
         try {
+            $request->session()->forget('google_oauth_intent');
             $googleUser = Socialite::driver('google')
                 ->redirectUrl(route('calendar.callback'))
                 ->user();
 
-            $user = Auth::user();
-
-            $tokens = ['google_calendar_token' => $googleUser->token];
-            if ($googleUser->refreshToken) {
-                $tokens['google_refresh_token'] = $googleUser->refreshToken;
+            if (! $googleUser->token || ! $googleUser->refreshToken) {
+                return redirect()->route('dashboard')
+                    ->with('error', 'Google did not provide offline Calendar access. Please try connecting again.');
             }
-            $user->update($tokens);
+            $request->user()->update([
+                'google_calendar_token' => $googleUser->token,
+                'google_refresh_token' => $googleUser->refreshToken,
+            ]);
 
             return redirect()->route('dashboard')
-                ->with($user->google_refresh_token ? 'message' : 'error', $user->google_refresh_token
-                    ? 'Google Calendar connected. Accepted bookings can be added from Booking Details.'
-                    : 'Google did not provide offline Calendar access. Please try connecting again.');
+                ->with('message', 'Google Calendar connected. Accepted bookings can be added from Booking Details.');
         } catch (\Throwable $e) {
             return redirect()->route('dashboard')
                 ->with('error', 'Could not connect Google Calendar. Please try again.');
