@@ -37,11 +37,11 @@ class BookingWorkflowController extends Controller
 
     public function show(Request $request, int $id)
     {
-        $booking = Booking::with(['repairerProfile.skills', 'repairerProfile.location', 'review'])->findOrFail($id);
+        $booking = Booking::with(['repairerProfile:id,user_id,business_name,location_id,gcash_qr_path', 'repairerProfile.location', 'review'])->findOrFail($id);
         $role = $this->participant($request, $booking);
 
         $locationVisible = in_array($booking->status, ['pending', 'confirmed', 'in_progress', 'completion_requested', 'completion_disputed', 'completed'], true);
-        $providerLocation = $booking->repairerProfile?->location;
+        $providerLocation = $locationVisible ? $booking->repairerProfile?->location : null;
         $serviceLocation = $locationVisible ? [
             'address' => $booking->location_snapshot,
             'latitude' => $booking->job_latitude,
@@ -55,15 +55,21 @@ class BookingWorkflowController extends Controller
         ) : null;
 
         // Exact location is a separate prop only for the two participants in valid states.
-        $booking->unsetRelation('customer');
+        $hasGcashQr = (bool) $booking->repairerProfile?->gcash_qr_path;
+        $booking->repairerProfile?->unsetRelation('location');
+        $booking->repairerProfile?->makeHidden(['location_id']);
         $booking->location_snapshot = null;
         $booking->job_latitude = null;
         $booking->job_longitude = null;
+        if ($role === 'client') {
+            $booking->makeHidden('google_event_id');
+        }
 
         return Inertia::render('BookingDetails', [
             'booking' => $booking,
             'participantRole' => $role,
-            'hasGcashQr' => (bool) $booking->repairerProfile?->gcash_qr_path,
+            'isGoogleConnected' => $role === 'provider' && $request->user()->hasGoogleCalendarConnection(),
+            'hasGcashQr' => $hasGcashQr,
             'serviceLocation' => $serviceLocation,
             'distanceKm' => $distanceKm === null ? null : round($distanceKm, 1),
             'providerLocation' => [

@@ -7,11 +7,13 @@ use App\Models\Booking;
 use App\Models\Location;
 use App\Models\RepairerAvailability;
 use App\Models\RepairerProfile;
+use App\Models\Review;
 use App\Models\Skill;
 use App\Models\TesdaQualification;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProviderRankingTest extends TestCase
@@ -22,6 +24,97 @@ class ProviderRankingTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware(EnsureOnboardingComplete::class);
+    }
+
+    public function test_discovery_and_dashboard_publish_only_booking_and_listing_fields(): void
+    {
+        $client = User::factory()->create();
+        $skill = Skill::create(['name' => 'Plumbing', 'slug' => 'plumbing', 'service_group' => 'Home & Construction', 'is_active' => true]);
+        $profile = $this->provider('Public Trade Name', $skill, ['butuan-city'], [8.951, 125.541]);
+        $profile->location->update(['address' => 'Private service address']);
+        $profile->update(['gcash_qr_path' => 'gcash-qr/private.png']);
+        $profile->user->update([
+            'name' => 'Private account name',
+            'email' => 'private-provider@example.test',
+            'date_of_birth' => '1990-01-02',
+            'gender' => 'Female',
+        ]);
+        RepairerAvailability::create([
+            'repairer_profile_id' => $profile->id, 'day_of_week' => 1,
+            'start_time' => '09:00:00', 'end_time' => '17:00:00', 'is_active' => true,
+        ]);
+
+        $this->actingAs($client);
+        $listing = $this->getJson('/provider-suggestions?category=plumbing&area=butuan-city&latitude=8.95&longitude=125.54')
+            ->assertOk()->assertJsonPath('providers.0.name', 'Public Trade Name')
+            ->assertJsonPath('providers.0.repairer_profile.service_areas.0', 'butuan-city')
+            ->assertJsonPath('providers.0.repairer_profile.availabilities.0.start_time', '09:00:00')
+            ->json('providers.0');
+        $this->assertEqualsCanonicalizing(
+            ['user_id', 'name', 'repairer_profile', 'suggestion', 'review_summary', 'qualification_reviewed'],
+            array_keys($listing),
+        );
+        $this->assertSame(['count' => 0, 'average' => null], $listing['review_summary']);
+        $this->assertFalse($listing['qualification_reviewed']);
+        $this->assertEqualsCanonicalizing(
+            ['id', 'business_name', 'bio', 'rating', 'skills', 'availabilities', 'service_areas'],
+            array_keys($listing['repairer_profile']),
+        );
+        $this->assertGreaterThan(0, $listing['suggestion']['distance_km']);
+        $this->get('/app')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('repairers.0.name', 'Public Trade Name')
+            ->where('topServices.0.name', 'Public Trade Name')
+            ->missing('auth.user.email')->missing('auth.user.date_of_birth')->missing('auth.user.gender')
+            ->missing('repairers.0.email')->missing('repairers.0.date_of_birth')->missing('repairers.0.gender')
+            ->missing('repairers.0.repairer_profile.location')->missing('repairers.0.repairer_profile.gcash_qr_path')
+            ->missing('topServices.0.repairer_profile.location')->missing('topServices.0.image')
+            ->etc())
+            ->assertDontSee('Private account name')
+            ->assertDontSee('Private service address')
+            ->assertDontSee('private-provider@example.test')
+            ->assertDontSee('gcash-qr/private.png');
+    }
+
+    public function test_discovery_exposes_review_aggregate_and_only_the_successful_qualification_indicator(): void
+    {
+        $client = User::factory()->create();
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $skill = Skill::create(['name' => 'Plumbing', 'slug' => 'plumbing', 'service_group' => 'Home & Construction', 'is_active' => true]);
+        $profile = $this->provider('Public Trade Name', $skill, ['butuan-city'], [8.951, 125.541]);
+        $item = TesdaQualification::create([
+            'repairer_profile_id' => $profile->id, 'image_path' => 'private-certificate.jpg',
+            'image_mime' => 'image/jpeg', 'processing_status' => 'screening_complete',
+            'extracted_details' => ['certificate_number' => 'private-certificate-number'],
+        ]);
+        $url = '/provider-suggestions?category=plumbing&area=butuan-city&latitude=8.95&longitude=125.54';
+        $before = $this->actingAs($client)->getJson($url)
+            ->assertOk()->assertJsonPath('providers.0.qualification_reviewed', false)->json('providers.0.suggestion');
+        $booking = Booking::create([
+            'customer_id' => $client->user_id, 'repairer_profile_id' => $profile->id,
+            'service_type' => 'Plumbing', 'scheduled_at' => now()->subDay(),
+            'status' => 'completed', 'client_accepted_at' => now(),
+        ]);
+        Review::create([
+            'booking_id' => $booking->id, 'customer_id' => $client->user_id,
+            'repairer_id' => $profile->user_id, 'rating' => 4, 'comment' => 'private-review-text',
+        ]);
+        $this->actingAs($admin)->post("/admin/qualifications/{$item->id}/review", [
+            'status' => 'registry_match', 'registry_source' => '2017_onward',
+            'registry_reference' => 'https://www.tesda.gov.ph/About/TESDA/31',
+            'registry_checked_on' => now()->toDateString(),
+            'registry_result' => 'match_found', 'note' => 'private-review-note',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->actingAs($client)->getJson($url)->assertOk()
+            ->assertJsonPath('providers.0.qualification_reviewed', true)
+            ->assertJsonPath('providers.0.review_summary.count', 1)
+            ->assertJsonPath('providers.0.review_summary.average', 4)
+            ->assertJsonPath('providers.0.suggestion', $before)
+            ->assertDontSee('private-certificate')
+            ->assertDontSee('private-review')
+            ->assertDontSee('reviewed_by')
+            ->assertDontSee('registry_reference');
     }
 
     private function provider(string $name, Skill $skill, array $areas, ?array $pin): RepairerProfile

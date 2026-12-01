@@ -104,6 +104,11 @@ class BookingLocationAccessTest extends TestCase
         $this->get('/app')->assertInertia(fn (Assert $page) => $page
             ->missing('jobs.0.service_location')->missing('jobs.0.distance_km')
             ->missing('jobs.0.latitude')->etc());
+        $this->get("/test-chat/{$booking->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('booking.id', $booking->id)
+            ->missing('booking.location_snapshot')->missing('booking.job_latitude')->missing('booking.job_longitude')
+            ->missing('currentUser.email')->etc())
+            ->assertDontSee('Booked job address');
     }
 
     public function test_pending_missing_pins_keep_address_and_never_invent_distance_or_markers(): void

@@ -1,3 +1,4 @@
+import UserAvatar from '../../../Components/UserAvatar';
 import '../../../skilllink.css';
 import { FiBriefcase, FiMessageCircle, FiUser, FiChevronRight, FiFileText, FiCreditCard, FiLogOut, FiArrowLeft, FiHome, FiEdit2, FiBell, FiSettings } from 'react-icons/fi';
 import React, { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ export default function RepairerMobile({
     profile,
     jobs = [],
     schedule = [],
+    isGoogleConnected = false,
     conversations = [],
     notifications = [],
     unreadNotificationsCount = 0,
@@ -78,7 +80,7 @@ export default function RepairerMobile({
     const saveSchedule = () => {
         put('/repairer/availability', {
             preserveScroll: true,
-            onSuccess: () => alert('Availability Updated!')
+            onSuccess: () => alert('Weekly availability saved in SkillLink. This does not create Google Calendar events.')
         });
     };
 
@@ -356,7 +358,7 @@ export default function RepairerMobile({
                     <div key={chat.id} onClick={() => handleOpenChat(chat.booking_id)} className="bg-white p-4 rounded-2xl shadow-sm border border-[#e3e8ef] flex items-center gap-4 active:scale-95 transition-transform mb-3 relative">
 
                         <div className="h-14 w-14 bg-[#f4f6f8] rounded-full overflow-hidden border border-[#e3e8ef] flex-shrink-0">
-                            <img src={`https://ui-avatars.com/api/?name=${chat.other_user_name}&background=random`} className="h-full w-full object-cover" />
+                            <UserAvatar name={chat.other_user_name} />
                         </div>
 
                         <div className="flex-1 min-w-0 text-left">
@@ -381,6 +383,11 @@ export default function RepairerMobile({
 
     const ScheduleView = () => (
         <div className="px-4 pb-24 pt-4">
+            <div className="mb-4 rounded-xl border border-[#e3e8ef] bg-white p-4">
+                <h3 className="font-bold text-[#172335]">Google Calendar (optional)</h3>
+                <p className="mt-1 text-sm text-gray-600">Weekly availability stays in SkillLink. Accepted bookings can be added to your Google Calendar after you connect it.</p>
+                {isGoogleConnected ? <p className="mt-3 text-sm font-semibold text-green-700">Calendar connected</p> : <a href="/auth/calendar/connect" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0965e8] px-4 text-sm font-semibold text-white">Connect Google Calendar</a>}
+            </div>
             <div className="bg-white p-4 rounded-xl shadow-sm border border-[#e3e8ef]">
                 <h3 className="font-bold text-lg mb-4 text-[#172335]">Weekly Availability</h3>
                 {data.schedule.map((day, index) => (
@@ -432,6 +439,7 @@ export default function RepairerMobile({
                             <div className="overflow-hidden rounded-2xl border border-[#e3e8ef] bg-white">
                                 <Link href="/settings?section=provider-profile&from=settings" className="flex items-center gap-3 border-b border-[#e3e8ef] p-4"><span className="rounded-xl bg-[#edf4ff] p-2.5 text-[#0965e8]"><FiUser aria-hidden="true" /></span><span className="min-w-0 flex-1"><strong className="block text-sm text-[#172335]">Profile</strong><small className="block text-xs text-[#647084]">Edit service and location details</small></span><FiChevronRight className="text-[#94a3b8]" aria-hidden="true" /></Link>
                                 <Link href="/provider/tesda-qualifications" className="flex items-center gap-3 border-b border-[#e3e8ef] p-4"><span className="rounded-xl bg-[#edf4ff] p-2.5 text-[#0965e8]"><FiFileText aria-hidden="true" /></span><span className="min-w-0 flex-1"><strong className="block text-sm text-[#172335]">TESDA Qualifications</strong><small className="block text-xs text-[#647084]">Submissions and AI screening</small></span><FiChevronRight className="text-[#94a3b8]" aria-hidden="true" /></Link>
+                                {user.is_admin && <Link href="/admin/qualifications" className="flex items-center gap-3 border-b border-[#e3e8ef] p-4"><span className="rounded-xl bg-[#edf4ff] p-2.5 text-[#0965e8]"><FiFileText aria-hidden="true" /></span><span className="min-w-0 flex-1"><strong className="block text-sm text-[#172335]">Qualification review</strong><small className="block text-xs text-[#647084]">Manual SkillLink registry review</small></span><FiChevronRight className="text-[#94a3b8]" aria-hidden="true" /></Link>}
                                 <Link href="/settings?section=payment" className="flex items-center gap-3 border-b border-[#e3e8ef] p-4"><span className="rounded-xl bg-[#edf4ff] p-2.5 text-[#0965e8]"><FiCreditCard aria-hidden="true" /></span><span className="min-w-0 flex-1"><strong className="block text-sm text-[#172335]">Payment</strong><small className="block text-xs text-[#647084]">Manage your GCash QR image</small></span><FiChevronRight className="text-[#94a3b8]" aria-hidden="true" /></Link>
                                 <button ref={switchTrigger} type="button" onClick={() => { setSwitchError(''); setSwitchOpen(true); }} className="flex w-full items-center gap-3 border-b border-[#e3e8ef] p-4 text-left"><span className="rounded-xl bg-[#edf4ff] p-2.5 text-[#0965e8]"><FiUser aria-hidden="true" /></span><span className="min-w-0 flex-1"><strong className="block text-sm text-[#172335]">Switch to Customer</strong><small className="block text-xs text-[#647084]">Use your customer account</small></span><FiChevronRight className="text-[#94a3b8]" aria-hidden="true" /></button>
                                 <button type="button" onClick={onLogout} className="flex w-full items-center gap-3 p-4 text-left"><span className="rounded-xl bg-red-50 p-2.5 text-red-700"><FiLogOut aria-hidden="true" /></span><span className="min-w-0 flex-1"><strong className="block text-sm text-red-700">Log Out</strong><small className="block text-xs text-[#647084]">End this session</small></span><FiChevronRight className="text-[#94a3b8]" aria-hidden="true" /></button>

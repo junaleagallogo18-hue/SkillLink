@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Crypt;
 use App\Notifications\VerifyEmail;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -36,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'google_subject',
         'google_calendar_token',
         'google_refresh_token',
         'google_token_expires_in',
@@ -46,7 +49,35 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
+    }
+
+    protected function googleCalendarToken(): Attribute
+    {
+        return $this->googleToken();
+    }
+
+    protected function googleRefreshToken(): Attribute
+    {
+        return $this->googleToken();
+    }
+
+    public function hasGoogleCalendarConnection(): bool
+    {
+        return ! empty($this->attributes['google_refresh_token']);
+    }
+
+    private function googleToken(): Attribute
+    {
+        $prefix = 'encrypted:';
+
+        // Existing Calendar connections remain readable during rollout.
+        return Attribute::make(
+            get: fn (?string $value) => $value !== null && str_starts_with($value, $prefix)
+                ? Crypt::decryptString(substr($value, strlen($prefix))) : $value,
+            set: fn (?string $value) => $value === null ? null : $prefix.Crypt::encryptString($value),
+        );
     }
 
     public function sendEmailVerificationNotification()

@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
-use Illuminate\Support\Facades\Auth;
 
 class GoogleCalendarController extends Controller
 {
-    public function connect()
+    public function connect(Request $request)
     {
+        $request->session()->put('google_oauth_intent', 'calendar:'.$request->user()->getKey());
         return Socialite::driver('google')
             ->scopes(['https://www.googleapis.com/auth/calendar.events'])
             ->with(['access_type' => 'offline', 'prompt' => 'consent'])
@@ -17,26 +17,32 @@ class GoogleCalendarController extends Controller
             ->redirect();
     }
 
-    public function callback()
+    public function callback(Request $request)
     {
+        if ($request->session()->get('google_oauth_intent') !== 'calendar:'.$request->user()->getKey()) {
+            return redirect()->route('dashboard')->with('error', 'Start Google Calendar connection again.');
+        }
+
         try {
+            $request->session()->forget('google_oauth_intent');
             $googleUser = Socialite::driver('google')
                 ->redirectUrl(route('calendar.callback'))
                 ->user();
 
-            $user = Auth::user();
-
-            $user->update([
+            if (! $googleUser->token || ! $googleUser->refreshToken) {
+                return redirect()->route('dashboard')
+                    ->with('error', 'Google did not provide offline Calendar access. Please try connecting again.');
+            }
+            $request->user()->update([
                 'google_calendar_token' => $googleUser->token,
                 'google_refresh_token' => $googleUser->refreshToken,
             ]);
 
             return redirect()->route('dashboard')
-                ->with('success', 'Google Calendar successfully connected!');
-        } catch (\Exception $e) {
-            // Error handling
+                ->with('message', 'Google Calendar connected. Accepted bookings can be added from Booking Details.');
+        } catch (\Throwable $e) {
             return redirect()->route('dashboard')
-                ->with('error', 'Failed to connect: ' . $e->getMessage());
+                ->with('error', 'Could not connect Google Calendar. Please try again.');
         }
     }
 }

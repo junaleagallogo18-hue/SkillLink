@@ -49,6 +49,17 @@ class AiAccessAndSerializationTest extends TestCase
         Http::assertSentCount(10);
     }
 
+    public function test_missing_configured_key_returns_503_without_an_upstream_request(): void
+    {
+        $this->actingAs($this->user());
+        config()->set('services.gemini.key', null);
+        Http::fake();
+
+        $this->postJson('/api/plan-project', ['project' => 'Repair a sink'])
+            ->assertStatus(503)->assertExactJson(['error' => 'AI service is temporarily unavailable.']);
+        Http::assertNothingSent();
+    }
+
     public function test_upstream_failure_returns_and_logs_only_safe_details(): void
     {
         $this->actingAs($this->user());
@@ -74,6 +85,25 @@ class AiAccessAndSerializationTest extends TestCase
         $this->postJson('/api/plan-project', ['project' => 'Repair a sink'])
             ->assertOk()
             ->assertJsonPath('candidates.0.content.parts.0.text', 'NEED AN EXPERT? A plumber can inspect the pipe.');
+        Http::assertSentCount(1);
+    }
+
+    public function test_scanner_sends_the_actual_png_mime_type_and_rejects_a_mismatch(): void
+    {
+        $this->actingAs($this->user());
+        $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/cV8AAAAASUVORK5CYII=';
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => 'NEED AN EXPERT? Ask a plumber.']]]]],
+        ])]);
+
+        $this->postJson('/api/scan-problem', ['image' => $png, 'mime_type' => 'image/png'])
+            ->assertOk()
+            ->assertJsonPath('candidates.0.content.parts.0.text', 'NEED AN EXPERT? Ask a plumber.');
+        Http::assertSent(fn ($request) => data_get($request->data(), 'contents.0.parts.1.inline_data.mime_type') === 'image/png');
+
+        $this->postJson('/api/scan-problem', ['image' => $png, 'mime_type' => 'image/jpeg'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('image');
         Http::assertSentCount(1);
     }
 

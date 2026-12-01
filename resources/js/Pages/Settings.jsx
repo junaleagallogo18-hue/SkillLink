@@ -5,9 +5,9 @@ import { Head, Link, usePage, useForm, router } from '@inertiajs/react';
 import ProfileEditor from '@/Components/ProfileEditor';
 import { FiArrowLeft } from 'react-icons/fi';
 
-export default function Settings({ hasGcashQr = false, accountLocation, providerProfile, availableSkills = [] }) {
+export default function Settings({ hasGcashQr = false, hasGoogleLogin = false, accountLocation, providerProfile, availableSkills = [] }) {
     // Get the logged-in user from the backend
-    const { auth } = usePage().props;
+    const { auth, errors: pageErrors, flash } = usePage().props;
     const user = auth.user;
     const section = new URLSearchParams(window.location.search).get('section');
     const openedFrom = new URLSearchParams(window.location.search).get('from');
@@ -64,6 +64,15 @@ export default function Settings({ hasGcashQr = false, accountLocation, provider
                             </div>
                         </div>
                         {clientProfileView && <ProfileEditor role="client" user={user} location={accountLocation} />}
+                        {flash?.message && <p role="status" className="mt-3 text-sm text-green-800">{flash.message}</p>}
+                        {pageErrors?.email && <p role="alert" className="mt-3 text-sm text-red-700">{pageErrors.email}</p>}
+                        {hasGoogleLogin ? (
+                            <p className="mt-3 text-sm text-gray-600">Google sign-in linked.</p>
+                        ) : (
+                            <button type="button" onClick={() => router.post('/auth/google/link')} className="mt-3 rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-[#172335]">
+                                Link Google sign-in
+                            </button>
+                        )}
                     </div>
 
                     {providerProfileView && <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8"><h2 className="mb-5 hidden text-lg font-semibold text-[#172335] sm:block">Edit Service Profile</h2><ProfileEditor role="provider" user={user} location={providerProfile?.location} profile={providerProfile} availableSkills={availableSkills} /></div>}
@@ -78,6 +87,8 @@ export default function Settings({ hasGcashQr = false, accountLocation, provider
                         <p className="mt-2 text-sm text-gray-500">Keep your certificate submissions and screening results in your provider account.</p>
                         <Link href="/provider/tesda-qualifications" className="mt-4 inline-block rounded-xl bg-[#0965e8] px-4 py-3 text-sm font-semibold text-white">Manage qualifications</Link>
                     </div>}
+
+                    {user.is_admin && <div className={`${compactMobileView ? 'hidden sm:block ' : ''}rounded-2xl border border-gray-100 bg-white p-5 sm:p-8`}><h3 className="text-lg font-semibold">Qualification review</h3><p className="mt-2 text-sm text-gray-500">Review submitted images and record a manual SkillLink registry outcome.</p><Link href="/admin/qualifications" className="mt-4 inline-block rounded-xl bg-[#0965e8] px-4 py-3 text-sm font-semibold text-white">Open review queue</Link></div>}
 
                     {user.is_repairer && <section className={`${clientProfileView || providerProfileView ? 'hidden sm:block ' : ''}rounded-2xl border border-gray-100 bg-white p-5 sm:p-8`} aria-label="GCash QR settings">
                         <h3 className="text-lg font-semibold">GCash payment QR</h3>

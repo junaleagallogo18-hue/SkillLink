@@ -8,7 +8,6 @@ import styles from './MobileDashboard.module.css';
 import { groupIcons, categoryIcons } from './ServiceCatalog';
 import { filterProvidersBySearch, groupCategories, searchCategories } from './catalog';
 import { aiServiceDestination } from './aiCategory';
-import ProviderLocationMap from './ProviderLocationMap';
 import useMobileTab from './useMobileTab';
 import NotificationsView from './NotificationsView';
 import JobContextFields from './JobContextFields';
@@ -242,8 +241,7 @@ const MobileDashboard = ({
                         {selectedProvider.repairer_profile?.bio && <p>{selectedProvider.repairer_profile.bio}</p>}
                         {!!selectedProvider.repairer_profile?.skills?.length && <><h3>Services offered</h3><div className={styles.skills}>{selectedProvider.repairer_profile.skills.map(skill => <span key={skill.id}>{skill.name}</span>)}</div></>}
                         <h3>Saved service location</h3>
-                        <p><FiMapPin aria-hidden="true" /> {selectedProvider.repairer_profile?.location?.address || 'Location not provided'}</p>
-                        <ProviderLocationMap location={selectedProvider.repairer_profile?.location} />
+                        <p><FiMapPin aria-hidden="true" /> {(selectedProvider.repairer_profile?.service_areas || []).map(area => pilotAreas[area]).filter(Boolean).join(', ') || 'Service area not selected'}</p>
                         <p className={styles.locationNote}>Map shows the provider's saved service location, not live tracking.</p>
                     </section>
                     <button type="button" className={styles.detailBooking} onClick={() => onRepairerSelect(selectedProvider)}>Request booking <FiArrowRight aria-hidden="true" /></button>
