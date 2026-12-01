@@ -1,3 +1,4 @@
+import UserAvatar from '../../../Components/UserAvatar';
 import '../../../skilllink.css';
 import { FiBriefcase, FiMessageCircle, FiUser, FiChevronRight, FiFileText, FiCreditCard, FiLogOut, FiArrowLeft, FiHome, FiEdit2, FiBell, FiSettings } from 'react-icons/fi';
 import React, { useEffect, useRef, useState } from 'react';
@@ -357,7 +358,7 @@ export default function RepairerMobile({
                     <div key={chat.id} onClick={() => handleOpenChat(chat.booking_id)} className="bg-white p-4 rounded-2xl shadow-sm border border-[#e3e8ef] flex items-center gap-4 active:scale-95 transition-transform mb-3 relative">
 
                         <div className="h-14 w-14 bg-[#f4f6f8] rounded-full overflow-hidden border border-[#e3e8ef] flex-shrink-0">
-                            <img src={`https://ui-avatars.com/api/?name=${chat.other_user_name}&background=random`} className="h-full w-full object-cover" />
+                            <UserAvatar name={chat.other_user_name} />
                         </div>
 
                         <div className="flex-1 min-w-0 text-left">

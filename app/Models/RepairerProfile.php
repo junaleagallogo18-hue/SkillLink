@@ -80,4 +80,9 @@ class RepairerProfile extends Model
     {
         return $this->hasMany(TesdaQualification::class);
     }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'repairer_id', 'user_id');
+    }
 }

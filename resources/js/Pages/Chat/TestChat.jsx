@@ -5,9 +5,10 @@ import { mergeMessages, isIncomingForBooking } from './messageState';
 
 export default function TestChat({ booking, currentUser, initialMessages }) {
     const returnQuery = new URLSearchParams(window.location.search);
-    const backUrl = returnQuery.get('from') === 'notifications'
+    const from = returnQuery.get('from');
+    const backUrl = from === 'notifications'
         ? `/app?tab=notifications${returnQuery.get('mode') === 'client' ? '&mode=client' : ''}`
-        : '/app';
+        : from === 'desktop-messages' ? '/app?desktop=messages&mode=client' : '/app';
     const bookingId = Number(booking.id);
     const myUserId = Number(currentUser.user_id || currentUser.id);
     const [chatState, setChatState] = useState({ bookingId, items: initialMessages });

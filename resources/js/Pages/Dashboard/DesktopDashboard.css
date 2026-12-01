@@ -1,537 +1,126 @@
+.sl-market {
+    --market-blue: #0965e8;
+    --market-deep: #092652;
+    --market-ink: #14243b;
+    --market-muted: #4e6077;
+    --market-border: #dfe7f0;
+    --market-pale: #edf5ff;
+    min-height: 100vh;
+    background: #f4f7fb;
+    color: var(--market-ink);
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    font-size: 1rem;
+}
+.sl-market-width { width: min(1280px, calc(100% - 72px)); margin-inline: auto; }
+.sl-market-header { position: relative; z-index: 10; background: #fff; border-bottom: 1px solid var(--market-border); }
+.sl-market-bar { display: flex; align-items: center; min-height: 74px; gap: clamp(20px, 4vw, 56px); }
+.sl-market-brand { display: inline-flex; align-items: center; gap: 10px; color: #102746; font-size: 1.44rem; font-weight: 750; letter-spacing: -.055em; white-space: nowrap; }
+.sl-market-brand span { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: var(--market-blue); color: white; font-size: 1.36rem; letter-spacing: -.04em; }
+.sl-market-bar nav { display: flex; align-self: stretch; gap: clamp(16px, 3vw, 36px); }
+.sl-market-bar nav button { padding-block: 3px; border-bottom: 3px solid transparent; color: var(--market-muted); font-size: .94rem; font-weight: 650; white-space: nowrap; }
+.sl-market-bar nav button[aria-current] { color: #0754be; border-bottom-color: var(--market-blue); }
+.sl-market-header-actions { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.sl-market-bell, .sl-market-account-button { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 42px; min-height: 42px; border-radius: 10px; color: #273e5b; }
+.sl-market-bell { border: 1px solid var(--market-border); font-size: 1.2rem; }
+.sl-market-bell span { position: absolute; top: -6px; right: -7px; border: 2px solid white; border-radius: 99px; min-width: 21px; padding-inline: 3px; background: var(--market-blue); color: white; font-size: .75rem; line-height: 17px; font-weight: 700; }
+.sl-market-bell[aria-current], .sl-market-bell:hover, .sl-market-account-button:hover { background: var(--market-pale); }
+.sl-market-avatar { display: block; width: 38px; height: 38px; font-size: .82rem; }
+.sl-market-account-button { gap: 7px; padding: 2px 4px; }
+.sl-market-account { position: relative; }
+.sl-market-account-panel { position: absolute; right: 0; top: calc(100% + 12px); width: 225px; padding: 8px; border: 1px solid var(--market-border); border-radius: 14px; background: #fff; box-shadow: 0 18px 36px #0f294522; }
+.sl-market-account-panel > * { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; text-align: left; border-radius: 8px; }
+.sl-market-account-panel button:hover, .sl-market-account-panel a:hover { background: var(--market-pale); }
+.sl-market :is(button, a, select, input, textarea):focus-visible { outline: 2px solid var(--market-blue); outline-offset: 3px; }
+.sl-market-main { padding-block: 28px 72px; }
 
-        .skilllink-desktop *, .skilllink-desktop *::before, .skilllink-desktop *::after { box-sizing: border-box; }
+.sl-market-hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 388px; border-radius: 22px; background: #102d51; color: #fff; }
+.sl-market-hero > img, .sl-market-hero::after { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.sl-market-hero > img { z-index: -2; object-fit: cover; object-position: center 42%; }
+.sl-market-hero::after { content: ""; z-index: -1; background: linear-gradient(90deg, #071f40 0%, #09264bdb 36%, #08234a26 74%, #061a3010 100%); }
+.sl-market-hero-content { position: relative; padding: 44px clamp(26px, 4.2vw, 62px); width: 100%; }
+.sl-market-greeting { margin-bottom: 12px; color: #cce6ff; font-size: 1.03rem; font-weight: 650; }
+.sl-market h1, .sl-market h2, .sl-market h3, .sl-market p { margin-top: 0; }
+.sl-market-hero h1 { margin-bottom: 28px; color: white; font-size: clamp(2.45rem, 5.3vw, 4.65rem); line-height: .99; font-weight: 750; letter-spacing: -.062em; }
+.sl-market-search { display: grid; grid-template-columns: minmax(185px, 1.4fr) minmax(160px, 1fr) auto; align-items: end; gap: 8px; max-width: 705px; padding: 10px; border-radius: 15px; background: white; color: var(--market-ink); box-shadow: 0 10px 25px #091d4640; }
+.sl-market-field { display: grid; gap: 5px; font-size: .875rem; font-weight: 650; min-width: 0; }
+.sl-market-field > span:first-child { padding-left: 8px; }
+.sl-market-input { position: relative; display: flex; align-items: center; min-height: 43px; gap: 8px; padding: 0 10px; border: 1px solid var(--market-border); border-radius: 9px; background: #f7faff; color: #3b526d; }
+.sl-market-input input, .sl-market-input select { flex: 1; width: 100%; min-width: 0; height: 40px; appearance: none; border: 0; background: transparent; color: var(--market-ink); font: inherit; font-weight: 500; }
+.sl-market-input > svg { flex: none; pointer-events: none; }
+.sl-market-primary, .sl-market-secondary { display: inline-flex; justify-content: center; align-items: center; min-height: 43px; padding: 9px 16px; border: 1px solid transparent; border-radius: 10px; font-size: .92rem; font-weight: 700; white-space: nowrap; }
+.sl-market-primary { background: var(--market-blue); color: #fff; }
+.sl-market-primary:hover { background: #0753c1; }
+.sl-market-secondary { border-color: #c9dcf6; background: white; color: #0754be; }
+.sl-market-secondary:hover { background: var(--market-pale); }
+.sl-market-matches { position: absolute; z-index: 2; top: calc(100% - 35px); left: clamp(26px, 4.2vw, 62px); display: grid; min-width: 250px; max-width: 360px; padding: 7px; border: 1px solid var(--market-border); border-radius: 12px; background: white; color: var(--market-ink); box-shadow: 0 12px 30px #132a4833; }
+.sl-market-matches :is(p, button) { padding: 8px 10px; text-align: left; font-size: .875rem; }
+.sl-market-matches button:hover { border-radius: 7px; background: var(--market-pale); }
 
-        .skilllink-desktop {
-            --coffee:     #0965e8;
-            --espresso:   #172335;
-            --mocha:      #647084;
-            --caramel:    #0965e8;
-            --latte:      #647084;
-            --cream:      #edf4ff;
-            --parchment:  #f4f6f8;
-            --white:      #ffffff;
+.sl-market-section { margin-top: 38px; }
+.sl-market-main h2 { font-size: clamp(1.35rem, 2.5vw, 1.82rem); font-weight: 750; letter-spacing: -.034em; margin-bottom: 13px; }
+.sl-market-groups { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 17px; }
+.sl-market-groups button { display: flex; align-items: center; gap: 9px; min-height: 45px; padding: 9px 15px; border: 1px solid var(--market-border); border-radius: 10px; background: #fff; color: #364c65; font-size: .91rem; font-weight: 650; }
+.sl-market-groups button[aria-pressed="true"] { border-color: #9dc5ff; color: #084fae; background: #e6f1ff; }
+.sl-market-groups button:hover { border-color: #9dc5ff; }
+.sl-market-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.sl-market-service { display: flex; flex-direction: column; overflow: hidden; min-width: 0; height: 100%; border: 1px solid var(--market-border); border-radius: 14px; background: white; text-align: left; box-shadow: 0 2px 5px #16325309; transition: box-shadow .18s, border-color .18s; }
+.sl-market-service:hover { border-color: #9dc5ff; box-shadow: 0 8px 20px #16325314; }
+.sl-market-service img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #dbe8f6; }
+.sl-market-service span { display: flex; align-items: center; min-height: 55px; padding: 10px 15px; font-size: 1rem; font-weight: 700; }
+.sl-market-assistance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
+.sl-market-assistance article { display: flex; align-items: start; gap: 16px; padding: 22px; border: 1px solid #cfe3fd; border-radius: 15px; background: #eaf4ff; }
+.sl-market-assistance article + article { background: #fff; border-color: var(--market-border); }
+.sl-market-icon { display: inline-grid; flex: none; place-items: center; width: 43px; height: 43px; border-radius: 11px; background: #dcecff; color: #0754be; font-size: 1.19rem; }
+.sl-market :is(.sl-market-assistance, .sl-market-provider, .sl-market-row, .sl-market-appointment, .sl-market-empty) h3 { font-size: 1.06rem; font-weight: 730; margin-bottom: 3px; overflow-wrap: anywhere; }
+.sl-market :is(.sl-market-assistance, .sl-market-provider, .sl-market-row, .sl-market-appointment, .sl-market-empty) p { color: var(--market-muted); }
+.sl-market-assistance button { margin-top: 13px; }
+.sl-market-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sl-market-section-heading > span { display: inline-flex; align-items: center; gap: 5px; color: var(--market-muted); font-size: .9rem; }
+.sl-market-text-button { color: #0754be; font-weight: 680; text-decoration: underline; text-underline-offset: .2em; }
 
-            /* Glass surfaces */
-            --glass-bg:        rgba(255,248,238,0.55);
-            --glass-bg-dark:   rgba(59,35,20,0.45);
-            --glass-border:    rgba(255,255,255,0.55);
-            --glass-border-dark: rgba(59,35,20,0.18);
-            --glass-shadow:    0 8px 40px rgba(59,35,20,0.13), 0 2px 8px rgba(59,35,20,0.08);
-            --glass-shadow-lg: 0 20px 60px rgba(59,35,20,0.18), 0 4px 16px rgba(59,35,20,0.10);
+.sl-market-back { display: inline-flex; align-items: center; gap: 4px; color: #0754be; font-weight: 650; margin-bottom: 12px; }
+.sl-market-title { margin-bottom: 20px; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.07; letter-spacing: -.051em; font-weight: 760; }
+.sl-market-discovery { display: grid; grid-template-columns: minmax(255px, 315px) minmax(0, 1fr); align-items: start; gap: 24px; }
+.sl-market-filters { display: grid; gap: 16px; padding: 17px; border: 1px solid var(--market-border); border-radius: 15px; background: #fff; }
+.sl-market-filters > section { padding: 0; border: 0; }
+.sl-market-filters > section :is(label, input, select, button, p) { font-size: .875rem; }
+.sl-market-results { min-width: 0; }
+.sl-market-provider, .sl-market-row, .sl-market-appointment { display: flex; align-items: center; gap: 16px; width: 100%; padding: 19px; margin-bottom: 12px; border: 1px solid var(--market-border); border-radius: 14px; background: white; text-align: left; }
+.sl-market-provider { align-items: start; }
+.sl-market-provider-avatar { width: 50px; height: 50px; flex: none; }
+.sl-market-provider-copy { min-width: 0; flex: 1; }
+.sl-market-bio { margin-block: 7px; overflow-wrap: anywhere; }
+.sl-market-provider-meta { display: flex; flex-wrap: wrap; gap: 8px 13px; margin-top: 12px; }
+.sl-market-provider-meta span { display: inline-flex; align-items: center; gap: 5px; color: #3d536f; font-size: .875rem; line-height: 1.35; }
+.sl-market-provider-meta span[data-availability="available"] { color: #12654b; }
+.sl-market-provider-meta .sl-market-reviewed { color: #0754be; font-weight: 650; }
+.sl-market-feedback, .sl-market-empty { background: white; border: 1px solid var(--market-border); border-radius: 14px; padding: 23px; }
+.sl-market-empty { display: grid; justify-items: center; text-align: center; padding-block: 26px; }
+.sl-market-empty h3 { margin-top: 10px; }
+.sl-market-empty button { margin-top: 12px; }
+.sl-market-date { display: grid; place-items: center; width: 60px; min-height: 60px; flex: none; padding: 6px; border-radius: 10px; background: var(--market-pale); color: #0754be; line-height: 1.1; font-size: .85rem; font-weight: 650; }
+.sl-market-date strong { font-size: 1.5rem; }
+.sl-market-appointment > button, .sl-market-row > button, .sl-market-row-actions, .sl-market-message time { margin-left: auto; }
+.sl-market-row-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; }
+.sl-market-row p > svg { display: inline-block; }
+.sl-market-message:hover { border-color: #91bdff; background: #f8fbff; }
+.sl-market-message > span:nth-child(2) { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.sl-market-message :is(small, time) { color: var(--market-muted); font-size: .875rem; }
+.sl-market-secondary-view { max-width: 940px; margin-inline: auto; }
+.sl-market-secondary-view > section + section { margin-top: 24px; }
+.sl-market-ai { max-width: 780px; }
 
-            --blur-sm: blur(12px);
-            --blur-md: blur(24px);
-            --blur-lg: blur(40px);
-        }
-
-        .skilllink-desktop {
-            font-family: 'Sora', sans-serif;
-            background: var(--parchment);
-            margin: 0; padding: 0;
-            min-height: 100vh;
-        }
-
-        /* ── Ambient background ── */
-        .skilllink-desktop .fixme-bg {
-            position: fixed; inset: 0; z-index: 0;
-            background:
-                radial-gradient(ellipse 80% 60% at 20% 10%,  rgba(180,120,60,0.22) 0%, transparent 60%),
-                radial-gradient(ellipse 60% 50% at 80% 80%,  rgba(92,50,20,0.18)  0%, transparent 55%),
-                radial-gradient(ellipse 70% 40% at 55% 45%,  rgba(200,169,122,0.12) 0%, transparent 60%),
-                linear-gradient(160deg, #f4f6f8 0%, #f0e6d0 50%, #e8d8bf 100%);
-            overflow: hidden;
-        }
-        .skilllink-desktop .fixme-bg::before {
-            content: '';
-            position: absolute; inset: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-            opacity: 0.6;
-        }
-
-        /* ── Glass panel base ── */
-        .skilllink-desktop .glass {
-            background: var(--glass-bg);
-            backdrop-filter: var(--blur-md);
-            -webkit-backdrop-filter: var(--blur-md);
-            border: 1px solid var(--glass-border);
-            box-shadow: var(--glass-shadow);
-        }
-        .skilllink-desktop .glass-dark {
-            background: var(--glass-bg-dark);
-            backdrop-filter: var(--blur-md);
-            -webkit-backdrop-filter: var(--blur-md);
-            border: 1px solid rgba(255,255,255,0.12);
-            box-shadow: var(--glass-shadow);
-        }
-        .skilllink-desktop .glass-edge {
-            position: relative;
-            overflow: hidden;
-        }
-        .skilllink-desktop .glass-edge::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.35) 0%, transparent 40%, transparent 60%, rgba(255,255,255,0.10) 100%);
-            pointer-events: none;
-            border-radius: inherit;
-        }
-
-        /* ── Navbar ── */
-        .skilllink-desktop .fixme-nav {
-            position: sticky; top: 0; z-index: 100;
-            background: rgba(250,246,240,0.70);
-            backdrop-filter: var(--blur-lg);
-            -webkit-backdrop-filter: var(--blur-lg);
-            border-bottom: 1px solid rgba(255,255,255,0.60);
-            box-shadow: 0 1px 0 rgba(59,35,20,0.08), 0 4px 24px rgba(59,35,20,0.08);
-        }
-
-        /* ── Tab pill ── */
-        .skilllink-desktop .tab-pill {
-            background: rgba(255,248,238,0.50);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.55);
-            border-radius: 999px;
-            padding: 5px;
-            display: flex; gap: 2px;
-        }
-        .skilllink-desktop .tab-btn {
-            padding: 7px 18px;
-            border-radius: 999px;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--mocha);
-            cursor: pointer;
-            transition: all 0.25s ease;
-            border: none; background: transparent;
-        }
-        .skilllink-desktop .tab-btn.active {
-            background: rgba(255,255,255,0.85);
-            box-shadow: 0 2px 10px rgba(59,35,20,0.14);
-            color: var(--espresso);
-        }
-        .skilllink-desktop .tab-btn:hover:not(.active) {
-            background: rgba(255,255,255,0.40);
-            color: var(--espresso);
-        }
-
-        /* ── Hero card ── */
-        .skilllink-desktop .hero-card {
-            border-radius: 28px;
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(135deg, rgba(92,50,20,0.88) 0%, rgba(59,35,20,0.92) 60%, rgba(45,24,12,0.96) 100%);
-            backdrop-filter: var(--blur-md);
-            -webkit-backdrop-filter: var(--blur-md);
-            border: 1px solid rgba(255,255,255,0.14);
-            box-shadow: var(--glass-shadow-lg);
-            padding: 40px 44px;
-            color: white;
-        }
-        .skilllink-desktop .hero-card::before {
-            content: '';
-            position: absolute;
-            top: -60px; right: -60px;
-            width: 300px; height: 300px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(200,169,122,0.30) 0%, transparent 65%);
-            pointer-events: none;
-        }
-        .skilllink-desktop .hero-card::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.10) 0%, transparent 35%, transparent 65%, rgba(255,255,255,0.04) 100%);
-            pointer-events: none;
-            border-radius: inherit;
-        }
-
-        /* ── Category tiles ── */
-        .skilllink-desktop .cat-tile {
-            border-radius: 22px;
-            padding: 22px 14px 18px;
-            display: flex; flex-direction: column; align-items: center; gap: 10px;
-            cursor: pointer;
-            transition: transform 0.35s cubic-bezier(.23,1.22,.56,1),
-                        box-shadow 0.30s ease,
-                        background 0.25s ease;
-            background: rgba(255,248,238,0.55);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.60);
-            box-shadow: 0 4px 20px rgba(59,35,20,0.09), 0 1px 4px rgba(59,35,20,0.05);
-            position: relative; overflow: hidden;
-        }
-        .skilllink-desktop .cat-tile::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.30) 0%, transparent 50%);
-            pointer-events: none; border-radius: inherit;
-        }
-        .skilllink-desktop .cat-tile:hover {
-            transform: translateY(-6px) scale(1.03);
-            box-shadow: 0 16px 40px rgba(59,35,20,0.18), 0 4px 10px rgba(59,35,20,0.10);
-            background: rgba(255,248,238,0.80);
-        }
-        .skilllink-desktop .cat-icon-wrap {
-            width: 54px; height: 54px;
-            border-radius: 16px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 26px;
-            transition: transform 0.35s cubic-bezier(.23,1.22,.56,1);
-            position: relative;
-        }
-        .skilllink-desktop .cat-icon-wrap::after {
-            content: '';
-            position: absolute; inset: 0;
-            border-radius: inherit;
-            background: linear-gradient(135deg, rgba(255,255,255,0.45) 0%, transparent 55%);
-        }
-        .skilllink-desktop .cat-tile:hover .cat-icon-wrap { transform: scale(1.14) rotate(-4deg); }
-
-        /* ── Service cards ── */
-        .skilllink-desktop .service-card {
-            border-radius: 22px;
-            overflow: hidden;
-            background: rgba(255,248,238,0.60);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.65);
-            box-shadow: 0 4px 20px rgba(59,35,20,0.09);
-            cursor: pointer;
-            transition: transform 0.30s cubic-bezier(.23,1.22,.56,1), box-shadow 0.30s ease;
-        }
-        .skilllink-desktop .service-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 14px 40px rgba(59,35,20,0.16);
-        }
-
-        /* ── Sidebar cards ── */
-        .skilllink-desktop .sidebar-card {
-            border-radius: 24px;
-            background: rgba(255,248,238,0.65);
-            backdrop-filter: var(--blur-md);
-            -webkit-backdrop-filter: var(--blur-md);
-            border: 1px solid rgba(255,255,255,0.65);
-            box-shadow: var(--glass-shadow);
-            overflow: hidden;
-            position: relative;
-        }
-        .skilllink-desktop .sidebar-card::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 45%);
-            pointer-events: none; border-radius: inherit;
-        }
-
-        /* ── CTA button ── */
-        .skilllink-desktop .btn-dark {
-            background: linear-gradient(135deg, var(--coffee) 0%, var(--espresso) 100%);
-            color: white; border: none; border-radius: 999px;
-            font-weight: 700; font-size: 14px; letter-spacing: 0.01em;
-            padding: 14px 28px; cursor: pointer; width: 100%;
-            transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.2s;
-            box-shadow: 0 4px 18px rgba(59,35,20,0.35);
-            position: relative; overflow: hidden;
-        }
-        .skilllink-desktop .btn-dark::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.14) 0%, transparent 55%);
-            pointer-events: none; border-radius: inherit;
-        }
-        .skilllink-desktop .btn-dark:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(59,35,20,0.42); }
-        .skilllink-desktop .btn-dark:active { transform: translateY(0); }
-
-        .skilllink-desktop .btn-caramel {
-            background: linear-gradient(135deg, var(--caramel) 0%, var(--mocha) 100%);
-            color: white; border: none; border-radius: 999px;
-            font-weight: 700; font-size: 13px;
-            padding: 10px 22px; cursor: pointer;
-            transition: transform 0.22s ease, box-shadow 0.22s ease;
-            box-shadow: 0 4px 14px rgba(124,82,48,0.30);
-        }
-        .skilllink-desktop .btn-caramel:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(124,82,48,0.38); }
-
-        /* ── Tag chips ── */
-        .skilllink-desktop .skill-chip {
-            background: rgba(255,248,238,0.70);
-            border: 1px solid rgba(176,125,74,0.25);
-            border-radius: 999px;
-            padding: 4px 12px;
-            font-size: 11px; font-weight: 600;
-            color: var(--mocha);
-            transition: all 0.20s ease;
-        }
-        .skilllink-desktop .skill-chip:hover {
-            background: rgba(176,125,74,0.15);
-            border-color: rgba(176,125,74,0.50);
-        }
-
-        /* ── Profile pill ── */
-        .skilllink-desktop .profile-pill {
-            display: flex; align-items: center; gap: 10px;
-            background: rgba(255,248,238,0.65);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.70);
-            border-radius: 999px; padding: 6px 14px 6px 6px;
-            cursor: pointer; transition: all 0.22s ease;
-            box-shadow: 0 2px 12px rgba(59,35,20,0.10);
-        }
-        .skilllink-desktop .profile-pill:hover {
-            background: rgba(255,248,238,0.90);
-            box-shadow: 0 4px 18px rgba(59,35,20,0.14);
-        }
-
-        /* ── Avatar circle ── */
-        .skilllink-desktop .avatar {
-            width: 32px; height: 32px; border-radius: 50%;
-            background: linear-gradient(135deg, var(--caramel), var(--espresso));
-            display: flex; align-items: center; justify-content: center;
-            color: white; font-weight: 800; font-size: 13px;
-            box-shadow: 0 2px 8px rgba(59,35,20,0.30);
-            flex-shrink: 0;
-        }
-        .skilllink-desktop .avatar-lg {
-            width: 52px; height: 52px; border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.60);
-            overflow: hidden; flex-shrink: 0;
-        }
-
-        /* ── Dropdown ── */
-        .skilllink-desktop .dropdown-menu {
-            position: absolute; right: 0; top: calc(100% + 10px);
-            min-width: 220px;
-            background: rgba(250,246,240,0.88);
-            backdrop-filter: var(--blur-lg);
-            -webkit-backdrop-filter: var(--blur-lg);
-            border: 1px solid rgba(255,255,255,0.75);
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(59,35,20,0.20), 0 4px 16px rgba(59,35,20,0.10);
-            overflow: hidden;
-            z-index: 200;
-            animation: dropIn 0.22s cubic-bezier(.23,1.22,.56,1);
-        }
-        @keyframes dropIn {
-            from { opacity: 0; transform: translateY(-8px) scale(0.97); }
-            to   { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .skilllink-desktop .dropdown-item {
-            display: flex; align-items: center; gap: 12px;
-            padding: 13px 18px;
-            font-size: 13px; font-weight: 600;
-            color: var(--espresso);
-            cursor: pointer; transition: background 0.18s ease;
-            border: none; background: transparent; width: 100%; text-align: left;
-        }
-        .skilllink-desktop .dropdown-item:hover { background: rgba(176,125,74,0.12); }
-        .skilllink-desktop .dropdown-item.danger:hover { background: rgba(200,50,50,0.08); color: #c0392b; }
-        .skilllink-desktop .dropdown-icon {
-            width: 30px; height: 30px; border-radius: 9px;
-            background: rgba(245,237,224,0.80);
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0; font-size: 14px;
-        }
-
-        /* ── Section headings ── */
-        .skilllink-desktop .section-title {
-            font-family: 'Sora', sans-serif;
-            font-size: 17px; font-weight: 700;
-            color: var(--espresso);
-            display: flex; align-items: center; gap: 10px;
-            margin-bottom: 18px;
-        }
-        .skilllink-desktop .section-badge {
-            width: 30px; height: 30px; border-radius: 9px;
-            background: rgba(176,125,74,0.15);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 14px;
-        }
-
-        /* ── Star badge ── */
-        .skilllink-desktop .star-badge {
-            display: flex; align-items: center; gap: 4px;
-            background: rgba(245,237,224,0.80);
-            border: 1px solid rgba(176,125,74,0.30);
-            border-radius: 10px; padding: 4px 10px;
-            font-size: 12px; font-weight: 700;
-            color: var(--espresso);
-        }
-
-        /* ── Chat / history rows ── */
-        .skilllink-desktop .list-row {
-            display: flex; align-items: center; gap: 16px;
-            padding: 16px 20px; border-radius: 18px;
-            background: rgba(255,248,238,0.55);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.65);
-            box-shadow: 0 2px 10px rgba(59,35,20,0.06);
-            cursor: pointer;
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-            margin-bottom: 10px;
-        }
-        .skilllink-desktop .list-row:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(59,35,20,0.12); }
-
-        /* ── Unread dot ── */
-        .skilllink-desktop .unread-dot {
-            width: 9px; height: 9px; border-radius: 50%;
-            background: #e05252;
-            border: 2px solid rgba(250,246,240,0.90);
-            position: absolute; top: 1px; right: 1px;
-        }
-
-        /* ── Empty state ── */
-        .skilllink-desktop .empty-state {
-            text-align: center; padding: 60px 24px;
-            border-radius: 22px;
-            background: rgba(255,248,238,0.45);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1.5px dashed rgba(176,125,74,0.30);
-        }
-
-        /* ── Animations ── */
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(18px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-        .skilllink-desktop .fade-up { animation: fadeUp 0.45s cubic-bezier(.23,1,.32,1) both; }
-        .skilllink-desktop .delay-1 { animation-delay: 0.05s; }
-        .skilllink-desktop .delay-2 { animation-delay: 0.12s; }
-        .skilllink-desktop .delay-3 { animation-delay: 0.18s; }
-        .skilllink-desktop .delay-4 { animation-delay: 0.24s; }
-
-        /* ── Back button ── */
-        .skilllink-desktop .back-btn {
-            width: 38px; height: 38px; border-radius: 50%;
-            background: rgba(255,248,238,0.70);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.70);
-            box-shadow: 0 2px 10px rgba(59,35,20,0.10);
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; transition: all 0.22s ease;
-            flex-shrink: 0;
-        }
-        .skilllink-desktop .back-btn:hover { background: rgba(255,248,238,0.95); box-shadow: 0 4px 16px rgba(59,35,20,0.14); }
-
-        /* ── Support card ── */
-        .skilllink-desktop .support-card {
-            border-radius: 22px;
-            background: linear-gradient(135deg, rgba(245,237,224,0.80) 0%, rgba(255,248,238,0.65) 100%);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.70);
-            box-shadow: 0 4px 20px rgba(59,35,20,0.08);
-            padding: 22px 24px;
-        }
-        .skilllink-desktop .support-link {
-            display: inline-flex; align-items: center; gap: 6px;
-            font-size: 13px; font-weight: 700;
-            color: var(--caramel);
-            text-decoration: none;
-            transition: color 0.18s ease;
-        }
-        .skilllink-desktop .support-link:hover { color: var(--espresso); }
-
-        /* ── Next Job header ── */
-        .skilllink-desktop .nextjob-header {
-            background: linear-gradient(135deg, var(--coffee) 0%, var(--espresso) 100%);
-            padding: 18px 24px; text-align: center;
-            position: relative; overflow: hidden;
-        }
-        .skilllink-desktop .nextjob-header::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 55%);
-            pointer-events: none;
-        }
-
-        /* ── Date badge ── */
-        .skilllink-desktop .date-badge {
-            display: inline-flex; flex-direction: column; align-items: center;
-            background: rgba(245,237,224,0.80);
-            backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.70);
-            border-radius: 16px; padding: 12px 20px;
-            box-shadow: 0 4px 14px rgba(59,35,20,0.10);
-        }
-
-        /* ── Time row ── */
-        .skilllink-desktop .time-row {
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            background: rgba(245,237,224,0.60);
-            border: 1px solid rgba(255,255,255,0.65);
-            border-radius: 14px; padding: 12px 20px;
-            color: var(--espresso);
-        }
-
-        /* ── Repairer grid card ── */
-        .skilllink-desktop .repairer-card {
-            border-radius: 22px;
-            background: rgba(255,248,238,0.60);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-            border: 1px solid rgba(255,255,255,0.65);
-            box-shadow: 0 4px 20px rgba(59,35,20,0.09);
-            padding: 22px; cursor: pointer;
-            transition: transform 0.30s cubic-bezier(.23,1.22,.56,1), box-shadow 0.30s ease;
-            display: flex; flex-direction: column; gap: 14px;
-            position: relative; overflow: hidden;
-        }
-        .skilllink-desktop .repairer-card::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 45%);
-            pointer-events: none; border-radius: inherit;
-        }
-        .skilllink-desktop .repairer-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 16px 44px rgba(59,35,20,0.16);
-        }
-
-        /* ── Logo mark ── */
-        .skilllink-desktop .logo-text {
-            font-family: 'DM Serif Display', serif;
-            font-size: 24px;
-            color: var(--espresso);
-            letter-spacing: -0.5px;
-        }
-        .skilllink-desktop .logo-dot { color: var(--caramel); }
-
-        /* ── Scrollbar ── */
-        .skilllink-desktop ::-webkit-scrollbar { width: 6px; }
-        .skilllink-desktop ::-webkit-scrollbar-track { background: transparent; }
-        .skilllink-desktop ::-webkit-scrollbar-thumb { background: rgba(124,82,48,0.25); border-radius: 6px; }
-
-        /* ── Review modal override ── */
-        .skilllink-desktop .review-overlay {
-            position: fixed; inset: 0; z-index: 500;
-            background: rgba(59,35,20,0.45);
-            backdrop-filter: var(--blur-sm);
-            -webkit-backdrop-filter: var(--blur-sm);
-        }
-    
-.skilllink-desktop { font-family: Arial, Helvetica, sans-serif; background: #f4f6f8; color: #172335; }
-.skilllink-desktop .fixme-bg { background: #f4f6f8; }
-.skilllink-desktop .fixme-bg::before, .skilllink-desktop .glass-edge::after, .skilllink-desktop .hero-card::before { display:none; }
-.skilllink-desktop .fixme-nav { background: #fff; border-bottom:1px solid #e3e8ef; box-shadow:none; backdrop-filter:none; }
-.skilllink-desktop .hero-card { background:#fff; border:1px solid #e3e8ef; border-radius:16px; box-shadow:none; color:#172335; padding:28px; }
-.skilllink-desktop .hero-card p { color:#647084 !important; }
-.skilllink-desktop .hero-card h1 { font-family:inherit !important; font-size:30px !important; font-weight:700 !important; }
-.skilllink-desktop .logo-text { font-family:inherit; color:#0965e8; font-weight:750; letter-spacing:-.7px; }
-.skilllink-desktop .service-card, .skilllink-desktop .repairer-card, .skilllink-desktop .sidebar-card, .skilllink-desktop .support-card, .skilllink-desktop .list-row, .skilllink-desktop .dropdown-menu { background:white; border:1px solid #e3e8ef; border-radius:14px; box-shadow:none; backdrop-filter:none; }
-.skilllink-desktop .cat-tile { background:white; border:1px solid #e3e8ef; box-shadow:none; border-radius:14px; padding:16px 10px; }
-.skilllink-desktop .cat-icon-wrap { background:#edf4ff !important; box-shadow:none; }
-.skilllink-desktop .btn-dark, .skilllink-desktop .btn-caramel { background:#0965e8; border-radius:10px; color:white; box-shadow:none; }
-.skilllink-desktop .nav-tab.active { background:#edf4ff; color:#0965e8; box-shadow:none; }
-.skilllink-desktop .nav-tabs, .skilllink-desktop .profile-pill { background:#f5f7fa; border:1px solid #e8ecf1; box-shadow:none; }
-.skilllink-desktop .nextjob-header { background:#0965e8; }
-.skilllink-desktop .nextjob-header h3 { color:white !important; }
-.skilllink-desktop .empty-state { background:white; border:1px dashed #dce3ed; border-radius:14px; }
-.skilllink-desktop .skill-chip, .skilllink-desktop .star-badge, .skilllink-desktop .time-row, .skilllink-desktop .date-badge { background:#f1f5fb; border-color:#e3e8ef; box-shadow:none; }
-.skilllink-desktop button:focus-visible { outline:3px solid #83b5ff; outline-offset:3px; }
-@media (min-width:768px) and (max-width:1023px) { .skilllink-desktop .client-columns { grid-template-columns:minmax(0,1fr) !important; } }
-.skilllink-desktop .tab-btn.active { background:#edf4ff; color:#0965e8; box-shadow:none; }
+@media (max-width: 1100px) {
+    .sl-market-width { width: calc(100% - 48px); }
+    .sl-market-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sl-market-provider { flex-wrap: wrap; }
+    .sl-market-provider > button { margin-left: 66px; }
+}
+@media (max-width: 875px) {
+    .sl-market-width { width: calc(100% - 32px); }
+    .sl-market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sl-market-bar { gap: 13px; }
+    .sl-market-bar nav { gap: 14px; }
+    .sl-market-header-actions { gap: 8px; }
+    .sl-market-discovery { gap: 14px; }
+}

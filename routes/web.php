@@ -53,29 +53,30 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name
 Route::get('/auth/google', [GoogleLoginController::class, 'redirectToGoogle'])->name('google.redirect');
 Route::get('/auth/google/callback', [GoogleLoginController::class, 'handleGoogleCallback'])->name('google.callback');
 
+Route::get('/email/verify/{id}/{hash}', function (Request $request) {
+  $user = User::findOrFail($request->route('id'));
+  abort_unless(hash_equals(sha1($user->getEmailForVerification()), (string) $request->route('hash')), 403);
+
+  if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
+    event(new Verified($user));
+  }
+
+  return $request->user()?->is($user)
+    ? redirect()->intended(route('dashboard'))
+    : redirect()->route('login')->with('message', 'Email verified. Sign in to continue.');
+})->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+
 // -----------------------------------------------------------
 // 2. AUTHENTICATED ROUTES
 // -----------------------------------------------------------
 Route::middleware(['auth'])->group(function () {
+  Route::post('/auth/google/link', [GoogleLoginController::class, 'link'])
+    ->middleware(['verified', 'throttle:6,1'])->name('google.link');
 
   // --- Email Verification --- 
   Route::get('/email/verify', function () {
     return Inertia::render('Auth/VerifyEmail');
   })->name('verification.notice');
-
-  Route::get('/email/verify/{id}/{hash}', function (Request $request) {
-    $user = User::find($request->route('id'));
-    if (! hash_equals((string) $request->route('hash'), sha1($user->getEmailForVerification()))) {
-      abort(403);
-    }
-    if (! $user->hasVerifiedEmail()) {
-      if ($user->markEmailAsVerified()) {
-        event(new Verified($user));
-      }
-    }
-    Auth::login($user);
-    return redirect()->intended(route('dashboard'));
-  })->middleware(['signed'])->name('verification.verify');
 
   // --- Google Calendar ---
   Route::get('/auth/calendar/connect', [GoogleCalendarController::class, 'connect'])->name('calendar.connect');
@@ -123,6 +124,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings', function (Request $request) {
       return Inertia::render('Settings', [
         'hasGcashQr' => (bool) $request->user()->repairerProfile?->gcash_qr_path,
+        'hasGoogleLogin' => (bool) $request->user()->google_subject,
         'accountLocation' => $request->user()->location,
         'providerProfile' => $request->user()->repairerProfile?->load(['location', 'skills']),
         'availableSkills' => Skill::catalog()->get(['id', 'name', 'slug', 'service_group', 'description', 'is_active'])
@@ -170,13 +172,13 @@ Route::middleware(['auth'])->group(function () {
       }
 
       // Fetch messages eagerly
-      $conversation = Conversation::with(['messages.sender'])
+      $conversation = Conversation::with(['messages.sender:user_id,name'])
         ->where('booking_id', $bookingId)
         ->first();
 
       return Inertia::render('Chat/TestChat', [
-        'booking' => $booking,
-        'currentUser' => $user,
+        'booking' => $booking->only(['id', 'service_type']),
+        'currentUser' => $user->only(['user_id', 'name']),
         'initialMessages' => $conversation ? $conversation->messages : []
       ]);
     })->name('chat.test');

@@ -1,479 +1,373 @@
-import './DesktopDashboard.css';
-import React, { useState, useEffect, useRef } from 'react';
-import { Head, router } from '@inertiajs/react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import {
+    FiBell, FiCalendar, FiCamera, FiCheckCircle, FiChevronDown, FiChevronLeft,
+    FiClipboard, FiClock, FiCoffee, FiCompass, FiGrid, FiMapPin, FiMessageCircle,
+    FiMonitor, FiSearch, FiSettings, FiStar, FiTool, FiUser,
+} from 'react-icons/fi';
+import UserAvatar from '../../Components/UserAvatar';
 import ReviewModal from '../../Components/ReviewModal';
-import ServiceCatalog from './ServiceCatalog';
-import { filterProvidersBySearch } from './catalog';
+import ProblemScanner from '../../Components/ProblemScanner';
+import ProjectPlanner from '../../Components/ProjectPlanner';
+import NotificationsView from './NotificationsView';
 import JobContextFields from './JobContextFields';
+import { groupCategories, searchCategories } from './catalog';
+import './DesktopDashboard.css';
 
-/* ─────────────────────────────────────────────────────────────
-   LIQUID GLASS — SkillLink Dashboard  (warm earth-tone palette)
-   visionOS / macOS Sonoma aesthetic with deep coffee browns
-───────────────────────────────────────────────────────────── */
-
-// ── Injected global styles ────────────────────────────────────
-
-
-// ── Category palette ─────────────────────────────────────────
-// ── Small icon components ────────────────────────────────────
-const ChevronDown = ({ size = 14 }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-);
-const ChevronLeft = ({ size = 18 }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-);
-const ClockIcon = ({ size = 16 }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-);
-const SwitchIcon = () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-);
-const LogoutIcon = () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-);
-
-// ═══════════════════════════════════════════════════════════════
-//  MAIN COMPONENT
-// ═══════════════════════════════════════════════════════════════
-const DesktopDashboard = ({
-    user,
-    appointment,
-    categories,
-    selectedCategory,
-    onSelectCategory,
-    repairers,
-    pilotAreas = {}, jobContext, onJobContextChange, suggestionsLoading = false, suggestionsError = '',
-    onRepairerSelect,
-    topServices,
-    onSwitchToWork,
-    conversations = [],
-    history = [],
-    completionJobs = [],
-    pendingReviewsCount = 0,
-}) => {
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [activeTab, setActiveTab]           = useState('browse');
-    const [reviewingJob, setReviewingJob]     = useState(null);
-    const [search, setSearch] = useState('');
-    const visibleRepairers = filterProvidersBySearch(repairers, categories, search);
-
-    const handleLogout   = () => router.post('/logout');
-    const handleOpenChat = (bookingId) => {
-        if (!bookingId) return alert('Error: Booking ID missing.');
-        router.visit(`/test-chat/${bookingId}`);
-    };
-
-    // ── Close dropdown on outside click ─────────────────────
-    const dropdownRef = useRef(null);
-    useEffect(() => {
-        const handler = (e) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target))
-                setIsDropdownOpen(false);
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, []);
-
-    // ── Category icon resolver ───────────────────────────────
-
-    // ── Sub-views ────────────────────────────────────────────
-
-    const renderBrowse = () => (
-        <>
-            {/* Hero */}
-            {!selectedCategory && !search.trim() && (
-                <div className="hero-card fade-up" style={{ marginBottom: 28 }}>
-                    <div style={{ position: 'relative', zIndex: 1 }}>
-                        <p style={{ fontSize: 13, fontWeight: 600, color: 'rgba(200,169,122,0.85)', marginBottom: 8, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                            Welcome back
-                        </p>
-                        <h1 style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.1, margin: '0 0 10px', fontFamily: "'DM Serif Display', serif" }}>
-                            Hello, {user?.name?.split(' ')[0]}! 👋
-                        </h1>
-                        <p style={{ fontSize: 17, color: 'rgba(245,237,224,0.75)', fontWeight: 400 }}>
-                            What needs fixing today?
-                        </p>
-                    </div>
-                    {/* Background tool icon */}
-                    <div style={{
-                        position: 'absolute', right: 40, top: '50%', transform: 'translateY(-50%)',
-                        fontSize: 110, opacity: 0.07, userSelect: 'none', filter: 'blur(1px)',
-                        lineHeight: 1,
-                    }}>🛠️</div>
-                    {/* Soft light orb */}
-                    <div style={{
-                        position: 'absolute', bottom: -40, left: '40%',
-                        width: 200, height: 200, borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(200,169,122,0.18) 0%, transparent 70%)',
-                        pointerEvents: 'none',
-                    }}/>
-                </div>
-            )}
-
-            {/* Categories */}
-            <div className="fade-up delay-1" style={{ marginBottom: 32 }}>
-                    <div className="section-title">
-                        <span className="section-badge">📂</span>
-                        Services
-                    </div>
-                    <ServiceCatalog categories={categories} selectedCategory={selectedCategory} onSelectCategory={onSelectCategory} />
-                    <input type="search" aria-label="Search providers or services" placeholder="Search providers or services" value={search} onChange={event => setSearch(event.target.value)} className="mt-4 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800" />
-            </div>
-
-            {/* Top Services */}
-            {!selectedCategory && !search.trim() && (
-                <div className="fade-up delay-2">
-                    <div className="section-title">
-                        <span className="section-badge">⭐</span>
-                        Top Services
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14 }}>
-                        {topServices && topServices.length > 0 ? topServices.map((service, index) => (
-                            <div key={index} className="service-card" onClick={() => onRepairerSelect(service)}>
-                                <div style={{ display: 'flex', gap: 14, padding: '16px' }}>
-                                    <div style={{
-                                        width: 80, height: 80,
-                                        borderRadius: 16, overflow: 'hidden',
-                                        background: 'rgba(245,237,224,0.80)',
-                                        flexShrink: 0, border: '1px solid rgba(255,255,255,0.70)',
-                                    }}>
-                                        <img src={service.image} alt={service.role} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
-                                    </div>
-                                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
-                                            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--espresso)', margin: 0 }}>{service.role}</h3>
-                                            <div className="star-badge">
-                                                <span style={{ color: '#c8a97a' }}>★</span>
-                                                <span>{service.rating}</span>
-                                            </div>
-                                        </div>
-                                        <p style={{ fontSize: 12, color: 'var(--mocha)', margin: '0 0 10px', fontWeight: 500 }}>{service.name}</p>
-                                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--caramel)' }}>Book Now →</span>
-                                    </div>
-                                </div>
-                            </div>
-                        )) : (
-                            <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
-                                <p style={{ color: 'var(--mocha)', opacity: 0.6 }}>No top services available.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* Repairer list */}
-            {(selectedCategory || search.trim()) && (
-                <div className="fade-up">
-                    {selectedCategory && <div style={{ maxWidth: 720, marginBottom: 20 }}><JobContextFields value={jobContext} onChange={onJobContextChange} pilotAreas={pilotAreas} accountLocation={user?.location} /></div>}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22 }}>
-                        <button className="back-btn" onClick={() => onSelectCategory(null)}>
-                            <ChevronLeft/>
-                        </button>
-                        <div>
-                            <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--espresso)', margin: 0 }}>
-                                {selectedCategory ? `Suggested providers for ${selectedCategory.name}` : 'Search results'}
-                            </h2>
-                            <p style={{ fontSize: 12, color: 'var(--mocha)', margin: '2px 0 0', fontWeight: 500 }}>
-                                {selectedCategory && !jobContext.area ? 'Choose the job area to see providers' : suggestionsLoading && selectedCategory ? 'Loading suggested providers…' : `Found ${visibleRepairers.length} providers`}
-                            </p>
-                        </div>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
-                        {selectedCategory && suggestionsError ? <p role="alert">{suggestionsError}</p> : selectedCategory && (!jobContext.area || suggestionsLoading) ? null : visibleRepairers.length === 0 ? (
-                            <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
-                                <div style={{ fontSize: 52, marginBottom: 12 }}>🕵️</div>
-                                <h3 style={{ fontWeight: 800, color: 'var(--espresso)', marginBottom: 4 }}>No repairers found</h3>
-                                <button className="btn-caramel" style={{ marginTop: 16 }} onClick={() => onSelectCategory(null)}>
-                                    View All Categories
-                                </button>
-                            </div>
-                        ) : visibleRepairers.map((repairer) => (
-                            <div key={repairer.id} className="repairer-card" onClick={() => onRepairerSelect(repairer)}>
-                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                                    <div className="avatar-lg">
-                                        <img
-                                            src={`https://ui-avatars.com/api/?name=${repairer.repairer_profile.business_name}&background=random`}
-                                            alt={repairer.repairer_profile.business_name}
-                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                        />
-                                    </div>
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--espresso)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '70%' }}>
-                                                {repairer.repairer_profile.business_name}
-                                            </h3>
-                                            <div className="star-badge">
-                                                <span style={{ color: '#c8a97a' }}>★</span>
-                                                <span>{repairer.repairer_profile.rating || 'New'}</span>
-                                            </div>
-                                        </div>
-                                        <p style={{ fontSize: 12, color: 'var(--mocha)', margin: '4px 0 0', fontWeight: 500 }}>
-                                            📍 {repairer.repairer_profile.location?.address || 'Location not provided'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                                    {repairer.repairer_profile.skills?.slice(0, 3).map(skill => (
-                                        <span key={skill.id} className="skill-chip">{skill.name}</span>
-                                    ))}
-                                    {repairer.repairer_profile.skills?.length > 3 && (
-                                        <span style={{ fontSize: 11, color: 'var(--latte)', fontWeight: 600, padding: '4px 8px' }}>
-                                            +{repairer.repairer_profile.skills.length - 3} more
-                                        </span>
-                                    )}
-                                </div>
-                                {repairer.suggestion && <p style={{ color: '#475569', fontSize: 12, marginTop: 10 }}>Service match · {repairer.suggestion.distance_km === null ? 'Distance unavailable' : `about ${repairer.suggestion.distance_km} km straight-line`} · {repairer.suggestion.availability === 'not_checked' ? 'Availability not assessed' : repairer.suggestion.availability === 'available' ? 'Available at selected time' : 'Unavailable at selected time'}</p>}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-        </>
-    );
-
-    const renderChats = () => (
-        <div className="fade-up">
-            <div className="section-title">
-                <span className="section-badge">💬</span>
-                Your Conversations
-            </div>
-            {conversations.length === 0 ? (
-                <div className="empty-state">
-                    <div style={{ fontSize: 48, marginBottom: 12 }}>💬</div>
-                    <p style={{ color: 'var(--mocha)', fontWeight: 600, marginBottom: 8 }}>No messages yet.</p>
-                    <button className="btn-caramel" onClick={() => setActiveTab('browse')}>Find a Repairer to Chat</button>
-                </div>
-            ) : conversations.map(chat => (
-                <div key={chat.id} className="list-row" onClick={() => handleOpenChat(chat.booking_id)}>
-                    <div style={{ position: 'relative' }}>
-                        <div className="avatar-lg">
-                            <img src={`https://ui-avatars.com/api/?name=${chat.other_user_name}&background=random`} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
-                        </div>
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                            <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--espresso)', margin: 0 }}>{chat.other_user_name}</h3>
-                            <span style={{ fontSize: 11, color: 'var(--latte)', fontWeight: 500 }}>{chat.last_message_time}</span>
-                        </div>
-                        <p style={{ fontSize: 11, color: 'var(--caramel)', fontWeight: 700, margin: '0 0 2px', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                            Job #{chat.booking_id} · {chat.service_type}
-                        </p>
-                        <p style={{ fontSize: 13, color: 'var(--mocha)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {chat.last_message_content ?? 'No messages yet'}
-                        </p>
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
-
-    const renderHistory = () => (
-        <div className="fade-up">
-            <div className="section-title">
-                <span className="section-badge">📂</span>
-                Job History
-            </div>
-            {completionJobs.map(job => <div key={job.id} className="list-row" style={{ display: 'block', marginBottom: 12 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700 }}>{job.service_type}</h3>
-                <p style={{ fontSize: 12 }}>{job.status === 'completion_disputed' ? 'Issue reported — awaiting provider response' : 'Work needs your confirmation'}</p>
-                <button type="button" className="btn-caramel" onClick={() => router.visit(`/bookings/${job.id}`)}>View completion details</button>
-            </div>)}
-            {history.length === 0 && completionJobs.length === 0 ? (
-                <div className="empty-state">
-                    <div style={{ fontSize: 48, marginBottom: 12 }}>📋</div>
-                    <p style={{ color: 'var(--mocha)', fontWeight: 600, marginBottom: 4 }}>No job history found.</p>
-                    <p style={{ fontSize: 13, color: 'var(--latte)' }}>Completed jobs will appear here.</p>
-                </div>
-            ) : history.map(job => (
-                <div key={job.id} className="list-row" style={{ flexWrap: 'wrap', gap: 12 }}>
-                    <div style={{
-                        width: 44, height: 44, borderRadius: 14,
-                        background: 'rgba(176,125,74,0.15)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 20, flexShrink: 0,
-                    }}>✅</div>
-                    <div style={{ flex: 1 }}>
-                        <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--espresso)', margin: '0 0 3px' }}>{job.service_type}</h3>
-                        <p style={{ fontSize: 12, color: 'var(--mocha)', margin: 0 }}>
-                            Completed by <strong style={{ color: 'var(--espresso)' }}>{job.repairer_profile?.business_name || 'Repairer'}</strong>
-                        </p>
-                        <p style={{ fontSize: 11, color: 'var(--latte)', margin: '3px 0 0' }}>
-                            {new Date(job.scheduled_at).toLocaleDateString()}
-                        </p>
-                    </div>
-                    <div style={{ flexShrink: 0 }}>
-                        <button type="button" className="btn-caramel" onClick={() => router.visit(`/bookings/${job.id}`)}>Work & payment details</button>
-                        {job.client_accepted_at && !job.review ? (
-                            <button className="btn-caramel" onClick={(e) => { e.stopPropagation(); setReviewingJob(job); }}>
-                                ⭐ Leave a Review
-                            </button>
-                        ) : job.review ? (
-                            <div style={{
-                                padding: '8px 16px', borderRadius: 12,
-                                background: 'rgba(245,237,224,0.60)',
-                                border: '1px solid rgba(255,255,255,0.65)',
-                                fontSize: 12, fontWeight: 600, color: 'var(--latte)',
-                            }}>
-                                Rated {job.review.rating} ★
-                            </div>
-                        ) : null}
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
-
-    // ── MAIN RENDER ──────────────────────────────────────────
-    return (
-        <div className="skilllink-desktop">
-            <Head title="Dashboard — SkillLink"/>
-
-            {/* Ambient background */}
-            <div className="fixme-bg"/>
-
-            <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingBottom: 48 }}>
-
-                {/* ── NAVBAR ─────────────────────────────────────── */}
-                <div className="fixme-nav">
-                    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 28px', height: 62, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-
-                        {/* Logo + Tabs */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
-                            <div
-                                className="logo-text"
-                                style={{ cursor: 'pointer', userSelect: 'none' }}
-                                onClick={() => { onSelectCategory(null); setActiveTab('browse'); }}
-                            >
-                                SkillLink
-                            </div>
-
-                            <nav className="tab-pill">
-                                <button className={`tab-btn ${activeTab === 'browse' ? 'active' : ''}`}
-                                    onClick={() => { onSelectCategory(null); setActiveTab('browse'); }}>
-                                    Browse Services
-                                </button>
-                                <button className={`tab-btn ${activeTab === 'chats' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('chats')}
-                                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                    Messages
-                                </button>
-                                <button className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('history')}
-                                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                    Job History
-                                    {pendingReviewsCount > 0 && (
-                                        <span style={{ background: '#e05252', color: '#fff', borderRadius: 999, fontSize: 10, fontWeight: 800, padding: '1px 6px' }}>
-                                            {pendingReviewsCount}
-                                        </span>
-                                    )}
-                                </button>
-                            </nav>
-                        </div>
-
-                        {/* Profile pill */}
-                        <div style={{ position: 'relative' }} ref={dropdownRef}>
-                            <div className="profile-pill" onClick={() => setIsDropdownOpen(v => !v)}>
-                                <div className="avatar">{user.name.charAt(0)}</div>
-                                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--espresso)' }}>{user.name}</span>
-                                <ChevronDown/>
-                            </div>
-
-                            {isDropdownOpen && (
-                                <div className="dropdown-menu">
-                                    <button className="dropdown-item" onClick={() => { setIsDropdownOpen(false); onSwitchToWork(); }}>
-                                        <div className="dropdown-icon"><SwitchIcon/></div>
-                                        {user.is_repairer ? 'Switch to Work Mode' : 'Become a Pro'}
-                                    </button>
-                                    <div style={{ height: 1, background: 'rgba(176,125,74,0.15)', margin: '4px 14px' }}/>
-                                    <button className="dropdown-item danger" onClick={handleLogout}>
-                                        <div className="dropdown-icon"><LogoutIcon/></div>
-                                        Log Out
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* ── BODY ───────────────────────────────────────── */}
-                <div className="client-columns" style={{ maxWidth: 1280, margin: '0 auto', padding: '32px 28px 0', display: 'grid', gridTemplateColumns: '1fr 300px', gap: 24, alignItems: 'start' }}>
-
-                    {/* ─ LEFT COLUMN ─────────────────────────────── */}
-                    <div>
-                        {activeTab === 'browse'  && renderBrowse()}
-                        {activeTab === 'chats'   && renderChats()}
-                        {activeTab === 'history' && renderHistory()}
-                    </div>
-
-                    {/* ─ RIGHT SIDEBAR ───────────────────────────── */}
-                    <div style={{ position: 'sticky', top: 82, display: 'flex', flexDirection: 'column', gap: 16 }}>
-
-                        {/* Next Job card */}
-                        <div className="sidebar-card glass-edge">
-                            <div className="nextjob-header">
-                                <h3 style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(245,237,224,0.90)', margin: 0, position: 'relative', zIndex: 1 }}>
-                                    Next Job
-                                </h3>
-                            </div>
-
-                            <div style={{ padding: '22px 22px 24px' }}>
-                                {appointment?.exists ? (
-                                    <div style={{ textAlign: 'center' }}>
-                                        <div className="date-badge" style={{ marginBottom: 16 }}>
-                                            <span style={{ fontSize: 32, fontWeight: 900, color: 'var(--espresso)', lineHeight: 1, fontFamily: "'DM Serif Display', serif" }}>
-                                                {appointment.day}
-                                            </span>
-                                            <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--caramel)', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: 2 }}>
-                                                {appointment.month}
-                                            </span>
-                                        </div>
-                                        <h4 style={{ fontSize: 16, fontWeight: 800, color: 'var(--espresso)', margin: '0 0 4px' }}>{appointment.type}</h4>
-                                        <p style={{ fontSize: 13, color: 'var(--mocha)', margin: '0 0 16px' }}>with {appointment.repairer}</p>
-                                        <div className="time-row" style={{ marginBottom: 18 }}>
-                                            <ClockIcon/>
-                                            <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: 15 }}>{appointment.time}</span>
-                                        </div>
-                                        <button className="btn-dark" onClick={() => handleOpenChat(appointment.id)}>
-                                            💬 Chat with Repairer
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div style={{ textAlign: 'center', padding: '18px 0' }}>
-                                        <div style={{ fontSize: 44, marginBottom: 12 }}>🗓️</div>
-                                        <p style={{ fontWeight: 700, color: 'var(--espresso)', margin: '0 0 6px', fontSize: 14 }}>No Upcoming Fixes</p>
-                                        <p style={{ fontSize: 12, color: 'var(--latte)', margin: '0 0 22px' }}>Your schedule is currently empty.</p>
-                                        <button className="btn-dark" onClick={() => { onSelectCategory(null); setActiveTab('browse'); }}>
-                                            Find a Service
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Support card */}
-                        <div className="support-card glass-edge">
-                            <div style={{ fontSize: 26, marginBottom: 10 }}>🤝</div>
-                            <h3 style={{ fontSize: 14, fontWeight: 800, color: 'var(--espresso)', margin: '0 0 6px' }}>Need Help?</h3>
-                            <p style={{ fontSize: 12, color: 'var(--mocha)', lineHeight: 1.6, margin: '0 0 14px' }}>
-                                Our support team is available 24/7 to assist with your repairs.
-                            </p>
-                            <a href="#" className="support-link">
-                                Contact Support <span>→</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Review Modal */}
-            {reviewingJob && (
-                <ReviewModal
-                    booking={reviewingJob}
-                    onClose={() => setReviewingJob(null)}
-                />
-            )}
-        </div>
-    );
+const groups = {
+    'Home & Construction': { icon: FiTool, photo: 'carpentry' },
+    'Repair & Technology': { icon: FiMonitor, photo: 'appliance-repair' },
+    'Food & Events': { icon: FiCoffee, photo: 'event-setup-food-service' },
+    'Personal Services': { icon: FiUser, photo: 'tailoring' },
 };
+const photographedServices = new Set([
+    'plumbing', 'electrical', 'carpentry', 'masonry', 'painting', 'cleaning',
+    'aircon-services', 'appliance-repair', 'computer-services', 'automotive-services',
+    'cooking-food-preparation', 'baking-pastry', 'event-setup-food-service', 'bartending',
+    'tailoring', 'hair-beauty', 'wellness-massage', 'driving',
+]);
+const navigation = [
+    ['explore', 'Explore Services'], ['bookings', 'My Bookings'], ['messages', 'Messages'],
+];
+const views = new Set(['explore', 'discovery', 'bookings', 'messages', 'notifications', 'scanner', 'planner']);
+const asset = slug => '/marketplace/' + slug + '.webp';
 
-export default DesktopDashboard;
+function readView() {
+    const query = new URLSearchParams(window.location.search);
+    const view = query.get('desktop') || { notifications: 'notifications', history: 'bookings', bookings: 'bookings', upcoming: 'bookings', chats: 'messages' }[query.get('tab')];
+    return views.has(view) ? view : 'explore';
+}
+
+function AreaSelect({ areas, value, onChange, required = false }) {
+    const id = useId();
+    return <label className="sl-market-field" htmlFor={id}>
+        <span id={id + '-label'}>Job area</span>
+        <span className="sl-market-input"><FiMapPin aria-hidden="true" />
+            <select id={id} aria-labelledby={id + '-label'} value={value} onChange={event => onChange(event.target.value)} required={required}>
+                <option value="">Choose a pilot area</option>
+                {Object.entries(areas).map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}
+            </select><FiChevronDown aria-hidden="true" />
+        </span>
+    </label>;
+}
+
+function EmptyState({ Icon, title, children, action }) {
+    return <div className="sl-market-empty">
+        <span className="sl-market-icon"><Icon aria-hidden="true" /></span>
+        <h3>{title}</h3>
+        <p>{children}</p>
+        {action}
+    </div>;
+}
+
+function Upcoming({ appointment, onExplore, onDetails }) {
+    return appointment?.exists ? <article className="sl-market-appointment">
+        <span className="sl-market-date"><strong>{appointment.day}</strong>{appointment.month}</span>
+        <div><h3>{appointment.type}</h3><p>{appointment.repairer} · {appointment.time}</p></div>
+        <button className="sl-market-secondary" type="button" onClick={() => onDetails(appointment.id)}>View details</button>
+    </article> : <EmptyState Icon={FiCalendar} title="No upcoming booking"
+        action={<button className="sl-market-secondary" type="button" onClick={onExplore}>Explore services</button>}>
+        Your next confirmed appointment will appear here.
+    </EmptyState>;
+}
+
+function ProviderCard({ provider, onBooking }) {
+    const { repairer_profile: profile, suggestion, review_summary: reviews } = provider;
+    const availability = {
+        available: 'Available at selected time',
+        unavailable: 'Unavailable at selected time',
+        not_checked: 'Availability not assessed',
+    };
+    return <article className="sl-market-provider">
+        <span className="sl-market-provider-avatar"><UserAvatar name={provider.name} /></span>
+        <div className="sl-market-provider-copy">
+            <h3>{profile.business_name}</h3>
+            {!!profile.skills.length && <p>{profile.skills.map(skill => skill.name).join(' · ')}</p>}
+            {profile.bio && <p className="sl-market-bio">{profile.bio}</p>}
+            <div className="sl-market-provider-meta">
+                <span><FiMapPin aria-hidden="true" />{suggestion.distance_km == null ? 'Distance unavailable' : 'About ' + suggestion.distance_km + ' km straight-line'}</span>
+                <span data-availability={suggestion.availability}><FiCalendar aria-hidden="true" />{availability[suggestion.availability]}</span>
+                <span><FiStar aria-hidden="true" />{reviews?.count ? Number(reviews.average).toFixed(1) + ' · ' + reviews.count + (reviews.count === 1 ? ' review' : ' reviews') : 'No reviews yet'}</span>
+                {provider.qualification_reviewed && <span className="sl-market-reviewed"><FiCheckCircle aria-hidden="true" />Qualification reviewed</span>}
+            </div>
+        </div>
+        <button type="button" className="sl-market-primary" onClick={() => onBooking(provider)} aria-label={'Request booking with ' + profile.business_name}>Request Booking</button>
+    </article>;
+}
+
+export default function DesktopDashboard({
+    user, appointment, categories, selectedCategory, onSelectCategory, repairers,
+    pilotAreas, jobContext, onJobContextChange, suggestionsLoading, suggestionsError,
+    onRepairerSelect, onSwitchToWork, conversations, notifications, unreadNotificationsCount,
+    onOpenNotification, history, completionJobs, pendingReviewsCount,
+}) {
+    const [view, setView] = useState(readView);
+    const [search, setSearch] = useState('');
+    const [pickedService, setPickedService] = useState(null);
+    const [group, setGroup] = useState('');
+    const [accountOpen, setAccountOpen] = useState(false);
+    const [reviewingJob, setReviewingJob] = useState(null);
+    const [searchHint, setSearchHint] = useState('');
+    const dropdown = useRef(null);
+    const heading = useRef(null);
+    const grouped = useMemo(() => groupCategories(categories), [categories]);
+    const currentGroup = grouped[group] ? group : Object.keys(grouped)[0];
+    const matches = searchCategories(categories, search);
+
+    useEffect(() => {
+        const restore = () => {
+            const next = readView();
+            setView(next);
+            if (next === 'discovery') {
+                const slug = window.history.state?.skilllinkDesktopService;
+                const category = categories.find(item => item.slug === slug);
+                if (category) onSelectCategory(category);
+            }
+        };
+        restore();
+        window.addEventListener('popstate', restore);
+        return () => window.removeEventListener('popstate', restore);
+    }, [categories, onSelectCategory]);
+
+    useEffect(() => {
+        if (!accountOpen) return;
+        const closeOutside = event => {
+            if (!dropdown.current?.contains(event.target)) setAccountOpen(false);
+        };
+        const closeWithEscape = event => {
+            if (event.key !== 'Escape') return;
+            setAccountOpen(false);
+            dropdown.current?.querySelector('button')?.focus();
+        };
+        document.addEventListener('pointerdown', closeOutside);
+        document.addEventListener('keydown', closeWithEscape);
+        return () => {
+            document.removeEventListener('pointerdown', closeOutside);
+            document.removeEventListener('keydown', closeWithEscape);
+        };
+    }, [accountOpen]);
+
+    function navigate(next, category = null) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('tab');
+        if (next === 'explore') url.searchParams.delete('desktop');
+        else url.searchParams.set('desktop', next);
+        const current = window.history.state;
+        if (next !== view || (category && current?.skilllinkDesktopService !== category.slug)) {
+            window.history.pushState({ ...current, skilllinkDesktopService: category?.slug ?? null }, '', url);
+        }
+        if (category) {
+            onSelectCategory(category);
+            setGroup(category.service_group);
+        }
+        setView(next);
+        setAccountOpen(false);
+        window.scrollTo(0, 0);
+        window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+    }
+
+    function changeArea(area) {
+        onJobContextChange(current => current.area === area ? current : {
+            ...current, area, address: '', latitude: null, longitude: null,
+        });
+    }
+
+    function findProviders(event) {
+        event.preventDefault();
+        const category = pickedService ?? matches.find(item => item.name.toLocaleLowerCase() === search.trim().toLocaleLowerCase())
+            ?? (matches.length === 1 ? matches[0] : null);
+        if (category) navigate('discovery', category);
+        else setSearchHint(matches.length ? 'Choose one of the matching services below.' : 'Select a service from the catalog.');
+    }
+
+    const explore = () => navigate('explore');
+    const openDetails = id => router.visit('/bookings/' + id + '?from=desktop-bookings&mode=client');
+    const openChat = id => router.visit('/test-chat/' + id + '?from=desktop-messages&mode=client');
+
+    return <div className="sl-market">
+        <header className="sl-market-header">
+            <div className="sl-market-width sl-market-bar">
+                <button type="button" onClick={explore} className="sl-market-brand">
+                    <span aria-hidden="true">S</span>SkillLink
+                </button>
+                <nav aria-label="Customer navigation">
+                    {navigation.map(([key, label]) => {
+                        const active = view === key || (key === 'explore' && ['discovery', 'scanner', 'planner'].includes(view));
+                        return <button key={key} type="button" aria-current={active ? 'page' : undefined} onClick={() => navigate(key)}>
+                            {label}
+                        </button>;
+                    })}
+                </nav>
+                <div className="sl-market-header-actions">
+                    <button type="button" className="sl-market-bell" aria-label={'Notifications' + (unreadNotificationsCount ? ', ' + unreadNotificationsCount + ' unread' : '')}
+                        aria-current={view === 'notifications' ? 'page' : undefined} onClick={() => navigate('notifications')}>
+                        <FiBell aria-hidden="true" />
+                        {unreadNotificationsCount > 0 && <span aria-hidden="true">{unreadNotificationsCount}</span>}
+                    </button>
+                    <div className="sl-market-account" ref={dropdown}>
+                        <button type="button" className="sl-market-account-button" onClick={() => setAccountOpen(!accountOpen)}
+                            aria-label="Account options" aria-expanded={accountOpen} aria-controls="desktop-account-options">
+                            <span className="sl-market-avatar"><UserAvatar name={user.name} /></span><FiChevronDown aria-hidden="true" />
+                        </button>
+                        {accountOpen && <div id="desktop-account-options" className="sl-market-account-panel">
+                            <strong>{user.name}</strong>
+                            <Link href="/settings?section=client-profile&from=home"><FiSettings aria-hidden="true" />Settings</Link>
+                            <button type="button" onClick={onSwitchToWork}><FiTool aria-hidden="true" />{user.is_repairer ? 'Switch to provider' : 'Offer services'}</button>
+                            <button type="button" onClick={() => router.post('/logout')}>Sign out</button>
+                        </div>}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main className="sl-market-width sl-market-main">
+            {view === 'explore' && <>
+                <section className="sl-market-hero" aria-labelledby="marketplace-heading">
+                    <img src={asset('hero')} alt="" fetchPriority="high" />
+                    <div className="sl-market-hero-content">
+                        <p className="sl-market-greeting">Hi, {user.name?.trim().split(/\s+/)[0] || 'there'}</p>
+                        <h1 id="marketplace-heading" ref={heading} tabIndex={-1}>Find the right help<br />for today.</h1>
+                        <form className="sl-market-search" onSubmit={findProviders}>
+                            <label className="sl-market-field">
+                                <span>Service</span>
+                                <span className="sl-market-input"><FiSearch aria-hidden="true" />
+                                    <input type="search" placeholder="Try plumbing or carpentry" value={search}
+                                        onChange={event => { setSearch(event.target.value); setPickedService(null); setSearchHint(''); }} required />
+                                </span>
+                            </label>
+                            <AreaSelect areas={pilotAreas} value={jobContext.area} onChange={changeArea} required />
+                            <button className="sl-market-primary" type="submit">Find Providers</button>
+                        </form>
+                        {(searchHint || (search.trim() && !pickedService && matches.length > 0)) && <div className="sl-market-matches">
+                            {searchHint && <p role="status">{searchHint}</p>}
+                            {matches.slice(0, 6).map(category => <button key={category.slug} type="button"
+                                onClick={() => { setPickedService(category); setSearch(category.name); setSearchHint(''); }}>{category.name}</button>)}
+                        </div>}
+                    </div>
+                </section>
+
+                <section className="sl-market-section" aria-labelledby="services-heading">
+                    <h2 id="services-heading">Explore Services</h2>
+                    <div className="sl-market-groups" aria-label="Service groups">
+                        {Object.keys(grouped).map(name => {
+                            const Icon = groups[name]?.icon ?? FiGrid;
+                            return <button type="button" key={name} aria-pressed={currentGroup === name} onClick={() => setGroup(name)}>
+                                <Icon aria-hidden="true" />{name}
+                            </button>;
+                        })}
+                    </div>
+                    <div className="sl-market-grid" aria-label={currentGroup}>
+                        {(grouped[currentGroup] || []).map(category => <button className="sl-market-service" type="button" key={category.slug}
+                            onClick={() => navigate('discovery', category)}>
+                            <img src={asset(photographedServices.has(category.slug) ? category.slug : groups[currentGroup]?.photo ?? 'carpentry')}
+                                alt="" width="640" height="400" loading="lazy" />
+                            <span>{category.name}</span>
+                        </button>)}
+                    </div>
+                </section>
+
+                <section className="sl-market-section" aria-labelledby="assistance-heading">
+                    <h2 id="assistance-heading">Not sure where to start?</h2>
+                    <div className="sl-market-assistance">
+                        <article><span className="sl-market-icon"><FiCamera aria-hidden="true" /></span>
+                            <div><h3>Problem Scanner</h3><p>Upload a photo to get preliminary guidance and identify a service.</p>
+                                <button type="button" className="sl-market-secondary" onClick={() => navigate('scanner')}>Scan a Problem</button></div>
+                        </article>
+                        <article><span className="sl-market-icon"><FiClipboard aria-hidden="true" /></span>
+                            <div><h3>Project Planner</h3><p>Describe your project to get a starting plan and suggested services.</p>
+                                <button type="button" className="sl-market-secondary" onClick={() => navigate('planner')}>Plan a Project</button></div>
+                        </article>
+                    </div>
+                </section>
+
+                <section className="sl-market-section" aria-labelledby="appointment-heading">
+                    <div className="sl-market-section-heading"><h2 id="appointment-heading">Upcoming booking</h2>
+                        <button className="sl-market-text-button" type="button" onClick={() => navigate('bookings')}>My Bookings</button>
+                    </div>
+                    <Upcoming appointment={appointment} onExplore={() => document.getElementById('services-heading')?.scrollIntoView()} onDetails={openDetails} />
+                </section>
+            </>}
+
+            {view === 'discovery' && <>
+                <button className="sl-market-back" type="button" onClick={explore}><FiChevronLeft aria-hidden="true" />Explore Services</button>
+                <h1 className="sl-market-title" tabIndex={-1} ref={heading}>Provider Discovery</h1>
+                <div className="sl-market-discovery">
+                    <aside className="sl-market-filters" aria-label="Provider filters">
+                        <label className="sl-market-field"><span>Service</span><span className="sl-market-input">
+                            <select value={selectedCategory?.slug ?? ''} onChange={event => {
+                                const category = categories.find(item => item.slug === event.target.value);
+                                if (category) navigate('discovery', category);
+                            }}>
+                                <option value="" disabled>Choose a service</option>
+                                {Object.entries(grouped).map(([name, items]) => <optgroup key={name} label={name}>
+                                    {items.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+                                </optgroup>)}
+                            </select><FiChevronDown aria-hidden="true" />
+                        </span></label>
+                        <JobContextFields idPrefix="desktop-job" resetPinOnAreaChange value={jobContext}
+                            onChange={onJobContextChange} pilotAreas={pilotAreas} accountLocation={user.location} />
+                    </aside>
+                    <section className="sl-market-results" aria-label="Suggested providers" aria-busy={suggestionsLoading}>
+                        <div className="sl-market-section-heading"><h2>{selectedCategory?.name || 'Suggested providers'}</h2>
+                            {jobContext.area && <span><FiMapPin aria-hidden="true" />{pilotAreas[jobContext.area]}</span>}
+                        </div>
+                        {!selectedCategory || !jobContext.area ? <EmptyState Icon={FiCompass} title="Set up your search">
+                            Choose a service and job area to see suggested providers.
+                        </EmptyState> : suggestionsLoading ? <p className="sl-market-feedback" role="status">Loading suggested providers…</p>
+                            : suggestionsError ? <p className="sl-market-feedback" role="alert">{suggestionsError}</p>
+                                : repairers.length ? repairers.map(provider => <ProviderCard key={provider.user_id} provider={provider} onBooking={onRepairerSelect} />)
+                                    : <EmptyState Icon={FiSearch} title="No providers found">Try another service or job area.</EmptyState>}
+                    </section>
+                </div>
+            </>}
+
+            {view === 'bookings' && <div className="sl-market-secondary-view">
+                <h1 className="sl-market-title" tabIndex={-1} ref={heading}>My Bookings</h1>
+                <section><h2>Upcoming booking</h2><Upcoming appointment={appointment} onExplore={explore} onDetails={openDetails} /></section>
+                {completionJobs.length > 0 && <section><h2>Work updates</h2>
+                    {completionJobs.map(job => <article className="sl-market-row" key={job.id}>
+                        <div><h3>{job.service_type}</h3><p>{job.status === 'completion_disputed' ? 'Issue reported' : 'Work needs your confirmation'}</p>
+                            {job.completion_issue_reason && <p>{job.completion_issue_reason}</p>}</div>
+                        <button type="button" className="sl-market-secondary" onClick={() => openDetails(job.id)}>View completion details</button>
+                    </article>)}
+                </section>}
+                <section><div className="sl-market-section-heading"><h2>Booking history</h2>
+                    {pendingReviewsCount > 0 && <span>{pendingReviewsCount} awaiting review</span>}
+                </div>
+                    {!history.length && <EmptyState Icon={FiClock} title="No completed bookings">Your completed bookings and reviews will appear here.</EmptyState>}
+                    {history.map(job => <article className="sl-market-row" key={job.id}>
+                        <div><h3>{job.service_type}</h3><p>{job.repairer_profile?.business_name || 'Service provider'} · {new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }).format(new Date(job.scheduled_at))}</p>
+                            {job.review && <p><FiStar aria-hidden="true" /> Your rating {job.review.rating}/5</p>}</div>
+                        <div className="sl-market-row-actions">
+                            <button type="button" className="sl-market-secondary" onClick={() => openDetails(job.id)}>View details</button>
+                            {job.client_accepted_at && !job.review && <button type="button" className="sl-market-secondary" onClick={() => setReviewingJob(job)}>Leave a review</button>}
+                        </div>
+                    </article>)}
+                </section>
+            </div>}
+
+            {view === 'messages' && <div className="sl-market-secondary-view">
+                <h1 className="sl-market-title" tabIndex={-1} ref={heading}>Messages</h1>
+                {!conversations.length && <EmptyState Icon={FiMessageCircle} title="No messages yet">Your booking conversations will appear here.</EmptyState>}
+                {conversations.map(chat => <button className="sl-market-row sl-market-message" type="button" key={chat.id} onClick={() => openChat(chat.booking_id)}>
+                    <span className="sl-market-provider-avatar"><UserAvatar name={chat.other_user_name} /></span>
+                    <span><strong>{chat.other_user_name}</strong><small>{chat.service_type} · Booking #{chat.booking_id}</small>
+                        <span>{chat.last_message_content || 'No messages yet'}</span></span>
+                    {chat.last_message_time && <time dateTime={chat.last_message_at}>{chat.last_message_time}</time>}
+                </button>)}
+            </div>}
+
+            {view === 'notifications' && <div className="sl-market-secondary-view">
+                <h1 className="sl-market-title" tabIndex={-1} ref={heading}>Notifications</h1>
+                <NotificationsView notifications={notifications} onOpen={onOpenNotification} />
+            </div>}
+
+            {(view === 'scanner' || view === 'planner') && <div className="sl-market-secondary-view sl-market-ai">
+                {view === 'scanner'
+                    ? <ProblemScanner onBack={explore} catalogCategories={categories} onSelectCategory={category => navigate('discovery', category)} />
+                    : <ProjectPlanner onBack={explore} catalogCategories={categories} onSelectCategory={category => navigate('discovery', category)} />}
+            </div>}
+        </main>
+        {reviewingJob && <ReviewModal booking={reviewingJob} onClose={() => setReviewingJob(null)} />}
+    </div>;
+}

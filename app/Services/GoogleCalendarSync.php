@@ -14,7 +14,7 @@ class GoogleCalendarSync
 {
     public function create(Booking $booking, User $provider, ?User $customer): ?string
     {
-        if (! $provider->google_refresh_token || ! $customer?->email) {
+        if (! $provider->hasGoogleCalendarConnection() || ! $customer?->email) {
             return null;
         }
 

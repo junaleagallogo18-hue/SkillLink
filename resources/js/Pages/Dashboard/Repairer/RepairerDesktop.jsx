@@ -1,3 +1,4 @@
+import UserAvatar from '../../../Components/UserAvatar';
 import '../../../skilllink.css';
 import { FiBriefcase, FiMessageCircle, FiCalendar, FiUser } from 'react-icons/fi';
 import React, { useState, useEffect } from 'react';
@@ -504,7 +505,7 @@ export default function RepairerDesktop({
                     <div key={chat.id} onClick={() => handleOpenChat(chat.booking_id)} className="bg-white p-5 rounded-2xl shadow-sm border border-[#e3e8ef] hover:shadow-sm transition-shadow cursor-pointer group">
                         <div className="flex justify-between items-start mb-4">
                             <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 bg-[#f4f6f8] rounded-full overflow-hidden"><img src={`https://ui-avatars.com/api/?name=${chat.other_user_name}&background=random`} className="h-full w-full object-cover"/></div>
+                                <div className="h-10 w-10"><UserAvatar name={chat.other_user_name} /></div>
                                 <div><h3 className="font-bold text-[#172335] group-hover:text-[#0965e8] transition-colors">{chat.other_user_name}</h3>{chat.last_message_time && <p className="text-xs text-gray-500">{chat.last_message_time}</p>}</div>
                             </div>
                         </div>

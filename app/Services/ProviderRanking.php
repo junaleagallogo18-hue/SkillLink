@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\RepairerProfile;
 use App\Models\Skill;
+use App\Support\ProviderListing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -27,7 +28,14 @@ class ProviderRanking
             ->where('user_id', '!=', $viewerId)
             ->whereJsonContains('service_areas', $area)
             ->whereHas('skills', fn ($query) => $query->where('skills.id', $category->id))
-            ->with(['user', 'location', 'skills', 'availabilities'])
+            ->with([...ProviderListing::RELATIONS, 'location:id,latitude,longitude'])
+            ->withCount('reviews')
+            ->withAvg('reviews', 'rating')
+            ->withExists(['tesdaQualifications as qualification_reviewed' => fn ($query) => $query
+                ->where('verification_status', 'registry_match')
+                ->where('registry_result', 'match_found')
+                ->whereNotNull('reviewed_by')
+                ->whereNotNull('reviewed_at')])
             ->get()
             ->map(function (RepairerProfile $profile) use ($category, $jobLat, $jobLng, $requestedAt, $range) {
                 $providerLat = $profile->location?->latitude;
@@ -41,18 +49,12 @@ class ProviderRanking
                 $score = round($distancePoints + ($available ? 40 : 0), 1);
 
                 return [
-                    'user_id' => $profile->user_id,
-                    'name' => $profile->user?->name,
-                    'repairer_profile' => [
-                        'id' => $profile->id,
-                        'business_name' => $profile->business_name,
-                        'bio' => $profile->bio,
-                        'rating' => $profile->rating,
-                        'location' => $profile->location,
-                        'skills' => $profile->skills,
-                        'availabilities' => $profile->availabilities,
-                        'service_areas' => $profile->service_areas,
+                    ...ProviderListing::from($profile),
+                    'review_summary' => [
+                        'count' => $profile->reviews_count,
+                        'average' => $profile->reviews_avg_rating === null ? null : round((float) $profile->reviews_avg_rating, 1),
                     ],
+                    'qualification_reviewed' => (bool) $profile->qualification_reviewed,
                     'suggestion' => [
                         'service' => $category->name,
                         'distance_km' => $distance === null ? null : round($distance, 1),
@@ -68,7 +70,7 @@ class ProviderRanking
                 if ($left !== null && ($points = $b['suggestion']['score'] <=> $a['suggestion']['score'])) return $points;
                 if ($left !== null && ($distance = $left <=> $right)) return $distance;
                 if ($left === null && ($availability = $b['suggestion']['score'] <=> $a['suggestion']['score'])) return $availability;
-                $name = strcasecmp($a['repairer_profile']['business_name'] ?: ($a['name'] ?: ''), $b['repairer_profile']['business_name'] ?: ($b['name'] ?: ''));
+                $name = strcasecmp($a['name'] ?? '', $b['name'] ?? '');
                 return $name ?: ($a['repairer_profile']['id'] <=> $b['repairer_profile']['id']);
             })
             ->values();
