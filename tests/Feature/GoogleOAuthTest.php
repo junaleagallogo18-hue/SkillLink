@@ -129,10 +129,30 @@ class GoogleOAuthTest extends TestCase
         $this->google(['sub' => 'legacy-subject', 'email' => $reviewer->email, 'email_verified' => true]);
         $this->get($this->startGoogleFlow())->assertSessionHasErrors('email');
         $this->assertNull($reviewer->fresh()->google_subject);
-        $this->actingAs($reviewer);
+        $this->post('/admin/login/password', ['email' => $reviewer->email, 'password' => 'password'])
+            ->assertRedirect('/admin/account');
+        $this->assertAuthenticatedAs($reviewer);
         $this->google(['sub' => 'legacy-subject', 'email' => $reviewer->email, 'email_verified' => true]);
         $this->get($this->startGoogleFlow('/admin/account/google', post: true))->assertRedirect('/admin/account');
         $this->assertSame('legacy-subject', $reviewer->fresh()->google_subject);
+        $this->post('/admin/logout');
+        $this->post('/admin/login/password', ['email' => $reviewer->email, 'password' => 'password'])
+            ->assertRedirect('/admin/login')->assertSessionHasErrors('password');
+        $this->assertGuest();
+    }
+
+    public function test_admin_password_linking_sign_in_denies_wrong_password_unverified_or_ordinary_users(): void
+    {
+        $customer = User::factory()->create();
+        $unverified = User::factory()->unverified()->create();
+        $reviewer = User::factory()->create();
+        $unverified->forceFill(['is_admin' => true])->save();
+        $reviewer->forceFill(['is_admin' => true])->save();
+        foreach ([[$customer, 'password'], [$unverified, 'password'], [$reviewer, 'wrong']] as [$user, $password]) {
+            $this->post('/admin/login/password', ['email' => $user->email, 'password' => $password])
+                ->assertRedirect('/admin/login')->assertSessionHasErrors('password');
+            $this->assertGuest();
+        }
     }
 
     public function test_verified_gmail_sign_in_links_the_existing_account_and_consumes_state(): void
