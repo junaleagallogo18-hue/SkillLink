@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // This tells Laravel: "If Railway says the connection is HTTPS, believe it."
         $middleware->trustProxies(at: '*');
+        $middleware->redirectGuestsTo(fn (\Illuminate\Http\Request $request) => route(
+            $request->routeIs('admin.*') ? 'admin.login' : 'login',
+        ));
 
         // Register Inertia Middleware
         $middleware->web(append: [

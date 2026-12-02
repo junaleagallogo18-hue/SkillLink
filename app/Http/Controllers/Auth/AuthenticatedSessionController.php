@@ -59,6 +59,6 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
         Inertia::clearHistory();
 
-        return redirect('/');
+        return $request->routeIs('admin.logout') ? redirect()->route('admin.login') : redirect('/');
     }
 }

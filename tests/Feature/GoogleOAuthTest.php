@@ -67,6 +67,74 @@ class GoogleOAuthTest extends TestCase
         $this->assertSame([], $this->requests);
     }
 
+    public function test_admin_google_sign_in_restores_allowed_direct_link_without_marketplace_onboarding(): void
+    {
+        $reviewer = User::factory()->create();
+        $reviewer->forceFill(['google_subject' => 'reviewer-subject', 'is_admin' => true])->save();
+        $this->assertFalse($reviewer->profileIsComplete());
+        $this->google(['sub' => 'reviewer-subject', 'email' => 'reviewer@gmail.com', 'email_verified' => true]);
+        $this->get('/admin/qualifications?review=pending')->assertRedirect('/admin/login');
+        $callback = $this->startGoogleFlow('/admin/login', post: true);
+        $this->get($callback)->assertRedirect('/admin/qualifications?review=pending')->assertSessionMissing('google_oauth_intent');
+        $this->assertAuthenticatedAs($reviewer);
+        $this->get('/admin')->assertOk();
+        $this->get('/admin/account')->assertOk();
+        $this->get('/admin/reviews')->assertOk();
+        $this->get('/admin/login')->assertRedirect('/admin');
+        $this->get('/app')->assertRedirect('/onboarding');
+        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $this->get('/admin/account')->assertRedirect('/admin/login');
+        $this->get($callback)->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertCount(2, $this->requests);
+    }
+
+    public function test_admin_sign_in_rejects_new_or_nondesignated_accounts_without_creating_or_linking(): void
+    {
+        $customer = User::factory()->create(['email' => 'customer@gmail.com']);
+        $this->google(['sub' => 'unknown-subject', 'email' => 'new@gmail.com', 'email_verified' => true]);
+        $this->get($this->startGoogleFlow('/admin/login', post: true))
+            ->assertRedirect('/admin/login')->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+        $this->google(['sub' => 'customer-subject', 'email' => $customer->email, 'email_verified' => true]);
+        $this->get($this->startGoogleFlow('/admin/login', post: true))
+            ->assertRedirect('/admin/login')->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertNull($customer->fresh()->google_subject);
+        $this->actingAs($customer)->get('/admin')->assertForbidden();
+        $this->get('/admin/login')->assertInertia(fn ($page) => $page->component('Auth/AdminLogin')->where('signedIn', true));
+    }
+
+    public function test_admin_sign_in_checks_state_expiration_and_rejects_non_workspace_return(): void
+    {
+        $this->google();
+        $this->startGoogleFlow('/admin/login', post: true);
+        $this->get('/auth/google/callback?code=fixture-code&state=wrong')->assertRedirect('/admin/login')->assertSessionHasErrors('email');
+        $callback = $this->startGoogleFlow('/admin/login', post: true);
+        $this->travel(6)->minutes();
+        $this->get($callback)->assertRedirect('/admin/login')->assertSessionHasErrors('email');
+        $this->assertSame([], $this->requests);
+        $reviewer = User::factory()->create();
+        $reviewer->forceFill(['google_subject' => 'safe-return', 'is_admin' => true])->save();
+        $this->google(['sub' => 'safe-return', 'email' => 'reviewer@gmail.com', 'email_verified' => true]);
+        $this->withSession(['url.intended' => 'https://example.test/outside']);
+        $this->get($this->startGoogleFlow('/admin/login', post: true))->assertRedirect('/admin');
+    }
+
+    public function test_legacy_administrator_can_link_google_inside_admin_account(): void
+    {
+        $reviewer = User::factory()->create(['email' => 'legacy@gmail.com']);
+        $reviewer->forceFill(['is_admin' => true])->save();
+        $this->google(['sub' => 'legacy-subject', 'email' => $reviewer->email, 'email_verified' => true]);
+        $this->get($this->startGoogleFlow())->assertSessionHasErrors('email');
+        $this->assertNull($reviewer->fresh()->google_subject);
+        $this->actingAs($reviewer);
+        $this->google(['sub' => 'legacy-subject', 'email' => $reviewer->email, 'email_verified' => true]);
+        $this->get($this->startGoogleFlow('/admin/account/google', post: true))->assertRedirect('/admin/account');
+        $this->assertSame('legacy-subject', $reviewer->fresh()->google_subject);
+    }
+
     public function test_verified_gmail_sign_in_links_the_existing_account_and_consumes_state(): void
     {
         $user = User::factory()->create(['email' => 'existing@gmail.com']);

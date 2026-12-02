@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TesdaQualificationReview extends Model
 {
@@ -12,4 +13,14 @@ class TesdaQualificationReview extends Model
     protected $guarded = ['*'];
 
     protected $casts = ['reviewed_at' => 'datetime'];
+
+    public function qualification(): BelongsTo
+    {
+        return $this->belongsTo(TesdaQualification::class, 'tesda_qualification_id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewer_id', 'user_id');
+    }
 }

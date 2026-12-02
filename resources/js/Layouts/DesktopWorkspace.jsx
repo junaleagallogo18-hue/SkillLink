@@ -92,6 +92,7 @@ function CustomerHeader({ user, active, count, navigate, switchRole }) {
                     {open && <div id="desktop-account-options" className="sl-market-account-panel">
                         <strong className="break-all">{user.name}</strong>
                         <Link href={customerAccount} onClick={() => setOpen(false)} aria-current={active === 'account' ? 'page' : undefined}><FiUser aria-hidden="true" />Account</Link>
+                        {user.is_admin && <Link href="/admin"><FiAward aria-hidden="true" />Administrator Workspace</Link>}
                         <WorkspaceLink href={user.is_repairer ? '/app?mode=provider' : '/become-repairer'}
                             onClick={switchRole && (() => { setOpen(false); switchRole(); })}>
                             <FiBriefcase aria-hidden="true" />{user.is_repairer ? 'Switch to provider' : 'Offer services'}
@@ -119,6 +120,7 @@ function ProviderSidebar({ user, active, count, navigate, switchRole, onSchedule
                     {id === 'notifications' && count > 0 && <span aria-label={count + ' unread'} className="ml-auto rounded-full bg-[#882830] px-2 py-0.5 text-xs text-white">{count}</span>}
                 </WorkspaceLink>)}
             </nav>
+            {user.is_admin && <Link href="/admin" className="sl-provider-nav-item mt-2"><FiAward className="size-5 shrink-0" aria-hidden="true" />Administrator Workspace</Link>}
         </div>
         <div className="mt-6 space-y-3 border-t border-[#45607e] pt-5">
             <div className="flex min-w-0 items-center gap-3 px-2">
@@ -176,14 +178,14 @@ export function WorkspaceRoute({ children }) {
     const query = new URL(url, window.location.origin).searchParams;
     const section = query.get('section');
     const from = query.get('from');
-    const providerOnly = ['TesdaQualifications', 'AdminQualifications', 'Dashboard/Repairer/Availability'].includes(component)
+    const providerOnly = ['TesdaQualifications', 'Dashboard/Repairer/Availability'].includes(component)
         || ['payment', 'gcash-qr', 'provider-profile'].includes(section);
     const requested = props.mode || query.get('mode') || (providerOnly ? 'provider' : props.participantRole)
         || (section === 'client-profile' || component === 'RepairerRegister' ? 'client' : 'provider');
     const mode = component === 'BookingDetails' ? bookingWorkspaceMode(query, props.participantRole, user)
         : requested === 'provider' && user.is_repairer ? 'provider' : 'client';
     const active = {
-        PaymentHistory: 'payments', TesdaQualifications: 'qualifications', AdminQualifications: 'qualifications',
+        PaymentHistory: 'payments', TesdaQualifications: 'qualifications',
         'Dashboard/Repairer/Availability': 'schedule', 'Chat/TestChat': mode === 'provider' ? 'chats' : 'messages',
         Settings: ['payment', 'gcash-qr'].includes(section) && mode === 'provider' ? 'payments' : 'account', RepairerRegister: 'account',
         BookingDetails: from === 'payment-history' ? 'payments' : from === 'notifications' ? 'notifications'
