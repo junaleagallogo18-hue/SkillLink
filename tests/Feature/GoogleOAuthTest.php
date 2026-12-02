@@ -129,30 +129,60 @@ class GoogleOAuthTest extends TestCase
         $this->google(['sub' => 'legacy-subject', 'email' => $reviewer->email, 'email_verified' => true]);
         $this->get($this->startGoogleFlow())->assertSessionHasErrors('email');
         $this->assertNull($reviewer->fresh()->google_subject);
-        $this->post('/admin/login/password', ['email' => $reviewer->email, 'password' => 'password'])
-            ->assertRedirect('/admin/account');
-        $this->assertAuthenticatedAs($reviewer);
+        $this->actingAs($reviewer);
         $this->google(['sub' => 'legacy-subject', 'email' => $reviewer->email, 'email_verified' => true]);
         $this->get($this->startGoogleFlow('/admin/account/google', post: true))->assertRedirect('/admin/account');
         $this->assertSame('legacy-subject', $reviewer->fresh()->google_subject);
-        $this->post('/admin/logout');
-        $this->post('/admin/login/password', ['email' => $reviewer->email, 'password' => 'password'])
-            ->assertRedirect('/admin/login')->assertSessionHasErrors('password');
-        $this->assertGuest();
     }
 
-    public function test_admin_password_linking_sign_in_denies_wrong_password_unverified_or_ordinary_users(): void
+    public function test_operator_can_approve_one_time_google_link_for_an_existing_administrator(): void
     {
-        $customer = User::factory()->create();
-        $unverified = User::factory()->unverified()->create();
-        $reviewer = User::factory()->create();
-        $unverified->forceFill(['is_admin' => true])->save();
+        $reviewer = User::factory()->create(['email' => 'reviewer@gmail.com']);
         $reviewer->forceFill(['is_admin' => true])->save();
-        foreach ([[$customer, 'password'], [$unverified, 'password'], [$reviewer, 'wrong']] as [$user, $password]) {
-            $this->post('/admin/login/password', ['email' => $user->email, 'password' => $password])
-                ->assertRedirect('/admin/login')->assertSessionHasErrors('password');
+        $this->post('/admin/login/password', ['email' => $reviewer->email, 'password' => 'password'])->assertNotFound();
+        $this->assertGuest();
+        $command = ['user_id' => $reviewer->user_id, '--operator' => 'Pilot operator',
+            '--reason' => 'Approve initial Google link for existing reviewer'];
+        $this->artisan('skilllink:approve-admin-google-link', $command)->assertExitCode(0);
+        $this->assertDatabaseCount('admin_access_events', 0);
+        $this->artisan('skilllink:approve-admin-google-link', $command + ['--apply' => true])->assertExitCode(0);
+        $this->assertDatabaseHas('admin_access_events', ['user_id' => $reviewer->user_id, 'action' => 'link_allow']);
+
+        foreach ([['wrong@gmail.com', true], [$reviewer->email, false]] as [$email, $verified]) {
+            $this->google(['sub' => 'wrong-subject', 'email' => $email, 'email_verified' => $verified]);
+            $this->get($this->startGoogleFlow('/admin/login', post: true))->assertRedirect('/admin/login');
             $this->assertGuest();
+            $this->assertNull($reviewer->fresh()->google_subject);
         }
+
+        $this->google(['sub' => 'approved-subject', 'email' => $reviewer->email, 'email_verified' => true]);
+        $this->get($this->startGoogleFlow('/admin/login', post: true))->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($reviewer);
+        $this->assertSame('approved-subject', $reviewer->fresh()->google_subject);
+        $this->assertDatabaseHas('admin_access_events', ['user_id' => $reviewer->user_id, 'action' => 'link_google']);
+
+        $this->post('/admin/logout');
+        $this->google(['sub' => 'different-subject', 'email' => $reviewer->email, 'email_verified' => true]);
+        $this->get($this->startGoogleFlow('/admin/login', post: true))->assertRedirect('/admin/login');
+        $this->assertGuest();
+        $this->assertSame('approved-subject', $reviewer->fresh()->google_subject);
+        $this->assertDatabaseCount('admin_access_events', 2);
+    }
+
+    public function test_admin_google_link_approval_expires(): void
+    {
+        $reviewer = User::factory()->create(['email' => 'expired@gmail.com']);
+        $reviewer->forceFill(['is_admin' => true])->save();
+        $this->artisan('skilllink:approve-admin-google-link', [
+            'user_id' => $reviewer->user_id, '--operator' => 'Pilot operator',
+            '--reason' => 'Approve initial Google link for existing reviewer', '--apply' => true,
+        ])->assertExitCode(0);
+        $this->travel(15)->minutes();
+        $this->google(['sub' => 'late-subject', 'email' => $reviewer->email, 'email_verified' => true]);
+        $this->get($this->startGoogleFlow('/admin/login', post: true))->assertRedirect('/admin/login');
+        $this->assertGuest();
+        $this->assertNull($reviewer->fresh()->google_subject);
+        $this->assertDatabaseCount('admin_access_events', 1);
     }
 
     public function test_verified_gmail_sign_in_links_the_existing_account_and_consumes_state(): void
