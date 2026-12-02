@@ -52,6 +52,9 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name
 // --- Google OAuth ---
 Route::get('/auth/google', [GoogleLoginController::class, 'redirectToGoogle'])->name('google.redirect');
 Route::get('/auth/google/callback', [GoogleLoginController::class, 'handleGoogleCallback'])->name('google.callback');
+Route::get('/admin/login', [GoogleLoginController::class, 'adminLogin'])->name('admin.login');
+Route::post('/admin/login', [GoogleLoginController::class, 'redirectAdminToGoogle'])
+  ->middleware('throttle:6,1,admin-login')->name('admin.login.start');
 
 Route::get('/email/verify/{id}/{hash}', function (Request $request) {
   $user = User::findOrFail($request->route('id'));
@@ -70,6 +73,25 @@ Route::get('/email/verify/{id}/{hash}', function (Request $request) {
 // 2. AUTHENTICATED ROUTES
 // -----------------------------------------------------------
 Route::middleware(['auth'])->group(function () {
+  Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])->name('admin.logout');
+
+  Route::prefix('admin')->name('admin.')->middleware([\App\Http\Middleware\EnsureQualificationAdministrator::class, 'throttle:120,1,admin-workspace'])->group(function () {
+    Route::get('/', [AdminQualificationController::class, 'overview'])->name('overview');
+    Route::get('/reviews', [AdminQualificationController::class, 'history'])->name('history');
+    Route::get('/review-history', fn (Request $request) => redirect()->route('admin.history', $request->only(['q', 'outcome', 'from', 'to', 'page'])))
+      ->name('history.legacy');
+    Route::get('/account', [AdminQualificationController::class, 'account'])->name('account');
+    Route::post('/account/google', [GoogleLoginController::class, 'linkAdmin'])
+      ->middleware('throttle:6,1,admin-google-link')->name('account.google');
+
+    Route::prefix('qualifications')->name('qualifications.')->group(function () {
+      Route::get('/', [AdminQualificationController::class, 'index'])->name('index');
+      Route::get('/{qualification}/image', [AdminQualificationController::class, 'image'])->name('image');
+      Route::post('/{qualification}/review', [AdminQualificationController::class, 'review'])
+        ->middleware('throttle:30,1,admin-review')->name('review');
+    });
+  });
+
   Route::post('/auth/google/link', [GoogleLoginController::class, 'link'])
     ->middleware(['verified', 'throttle:6,1'])->name('google.link');
 
@@ -144,14 +166,9 @@ Route::middleware(['auth'])->group(function () {
       Route::get('/', [TesdaQualificationController::class, 'index'])->name('index');
       Route::post('/', [TesdaQualificationController::class, 'store'])->middleware('throttle:10,1')->name('store');
       Route::get('/{qualification}/image', [TesdaQualificationController::class, 'image'])->name('image');
+      Route::delete('/{qualification}/image', [TesdaQualificationController::class, 'removeImage'])->name('image.remove');
       Route::post('/{qualification}/retry', [TesdaQualificationController::class, 'retry'])->middleware('throttle:10,1')->name('retry');
       Route::delete('/{qualification}', [TesdaQualificationController::class, 'destroy'])->name('destroy');
-    });
-
-    Route::prefix('admin/qualifications')->name('admin.qualifications.')->middleware('throttle:30,1')->group(function () {
-      Route::get('/', [AdminQualificationController::class, 'index'])->name('index');
-      Route::get('/{qualification}/image', [AdminQualificationController::class, 'image'])->name('image');
-      Route::post('/{qualification}/review', [AdminQualificationController::class, 'review'])->name('review');
     });
 
     // --- REPAIRER UPGRADE (For existing customers) ---
