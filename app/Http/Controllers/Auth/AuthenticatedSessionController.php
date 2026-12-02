@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,31 @@ class AuthenticatedSessionController extends Controller
 
         // 4. Redirect to Dashboard
         return redirect()->intended(route('dashboard'));
+    }
+
+    public function linkingSignIn(Request $request): RedirectResponse
+    {
+        if ($request->user()) {
+            return redirect()->route('admin.login');
+        }
+
+        $credentials = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:1024'],
+        ]);
+        $credentials['email'] = strtolower($credentials['email']);
+
+        if (! Auth::attemptWhen($credentials, fn (User $user) => $user->is_admin
+            && $user->hasVerifiedEmail() && ! $user->google_subject)) {
+            return redirect()->route('admin.login')->withErrors([
+                'password' => 'Could not sign in with that SkillLink email and password.',
+            ]);
+        }
+
+        $request->session()->regenerate();
+        $request->session()->forget(['url.intended', 'google_oauth_intent', 'state', 'code_verifier']);
+
+        return redirect()->route('admin.account');
     }
 
     /**
