@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use App\Models\UserNotification;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -36,6 +37,10 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'pilotAreas' => config('pilot_areas.areas'),
+            'workspaceUnread' => fn () => $request->user() && !$request->routeIs('dashboard')
+                ? UserNotification::where('user_id', $request->user()->user_id)->whereNull('read_at')->count() : 0,
+            'workspaceBusinessName' => fn () => !$request->routeIs('dashboard')
+                ? $request->user()?->repairerProfile()->value('business_name') : null,
             // We can also share flash messages for errors/success later
             'flash' => [
                 'message' => fn() => $request->session()->get('message'),

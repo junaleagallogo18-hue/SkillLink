@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link } from '@inertiajs/react';
 import { motion, useScroll, useTransform, useMotionTemplate, useSpring, AnimatePresence } from "framer-motion";
+import SkillLinkLogo from '../Components/SkillLinkLogo';
 
 // --- DATA ---
 const fullServices = [
@@ -219,8 +220,9 @@ export default function DesktopLanding() {
   const textOpacity = useTransform(scrollYProgress, [0.15, 0.35], [0, 1]);
   const textY = useTransform(scrollYProgress, [0.15, 0.35], [50, 0]);
   const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
-  const fixMeBg = useTransform(scrollYProgress, [0.75, 0.95], ["#172335", "#ffffff"]);
-  const fixMeText = useTransform(scrollYProgress, [0.75, 0.95], ["#ffffff", "#172335"]);
+  const brandBackground = useTransform(scrollYProgress, [0.75, 0.95], ["#172335", "#ffffff"]);
+  const brandText = useTransform(scrollYProgress, [0.75, 0.95], ["#ffffff", "#172335"]);
+  const darkLogoOpacity = useTransform(scrollYProgress, [0.79, 0.91], [0, 1]);
 
   // --- DRAWING LINE LOGIC ---
   const contextRef = useRef(null);
@@ -232,7 +234,7 @@ export default function DesktopLanding() {
   return (
     <div className="w-full bg-white text-[#172335] font-sans">
       <header className="absolute inset-x-0 top-0 z-30 flex items-center justify-between border-b border-[#d7e6fb] bg-white/95 px-5 py-4 md:px-12">
-        <div className="flex items-center gap-2 font-bold tracking-tight text-[#172335]"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0965e8] text-white" aria-hidden="true">S</span><span>SkillLink</span></div>
+        <SkillLinkLogo className="w-36" />
         <Link href="/login" className="rounded-xl px-4 py-2 text-sm font-semibold text-[#0965e8] transition-colors hover:bg-[#edf4ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0965e8]">Sign in</Link>
       </header>
       
@@ -246,9 +248,9 @@ export default function DesktopLanding() {
         )}
       </AnimatePresence>
 
-      {/* LAYER 0: THE "FIXME" DIV */}
+      {/* LAYER 0: FIXED BRAND REVEAL */}
       <motion.div 
-        style={{ backgroundColor: fixMeBg, color: fixMeText }}
+        style={{ backgroundColor: brandBackground, color: brandText }}
         className="fixed inset-0 z-0 flex flex-col items-center justify-center text-center"
       >
          <div className="px-4 mt-20">
@@ -256,9 +258,12 @@ export default function DesktopLanding() {
                 initial={{ scale: 0.9 }}
                 whileInView={{ scale: 1 }}
                 transition={{ duration: 1 }}
-                className="text-8xl md:text-[12rem] font-black uppercase tracking-tighter mb-4 leading-none"
+                className="relative mx-auto mb-6 w-[min(78vw,44rem)]"
             >
-              SkillLink
+                <SkillLinkLogo variant="light" className="w-full" />
+                <motion.span style={{ opacity: darkLogoOpacity }} className="absolute inset-0" aria-hidden="true">
+                    <SkillLinkLogo alt="" className="w-full" />
+                </motion.span>
             </motion.h2>
             <div className="text-2xl md:text-4xl font-serif italic opacity-90 flex flex-wrap justify-center gap-x-3">
                <span>Built with</span>
@@ -281,7 +286,10 @@ export default function DesktopLanding() {
 
           <motion.div style={{ opacity: logoOpacity, y: logoY, scale: logoScale }} className="absolute z-20 flex flex-col items-center text-center px-4">
              <p className="text-[#0965e8] font-bold tracking-[0.3em] text-xs md:text-sm uppercase mb-4">Trusted • Skilled • Local</p>
-             <h1 className="text-6xl md:text-8xl font-black text-[#172335] mb-2 tracking-tighter leading-[0.9] drop-shadow-sm uppercase">Welcome to <br /> SkillLink</h1>
+             <h1 className="mb-2 text-6xl font-black uppercase leading-[0.9] tracking-tighter text-[#172335] md:text-8xl">
+                Welcome to
+                <SkillLinkLogo className="mx-auto mt-4 w-[min(78vw,28rem)]" />
+             </h1>
              <div className="mt-8 animate-bounce text-[#172335] opacity-50 text-sm uppercase tracking-widest">Scroll to explore</div>
           </motion.div>
 
@@ -419,7 +427,7 @@ export default function DesktopLanding() {
       </div>
 
       <footer className="relative z-10 flex flex-col gap-3 border-t border-[#d7e6fb] bg-[#172335] px-6 py-6 text-sm text-white sm:flex-row sm:items-center sm:justify-between md:px-12">
-        <span className="font-semibold">SkillLink</span>
+        <SkillLinkLogo variant="light" className="w-32" />
         <Link href="/login" className="w-fit font-semibold text-[#d7e6fb] underline-offset-4 hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Find a Worker</Link>
       </footer>
 

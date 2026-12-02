@@ -1,14 +1,15 @@
 import '../skilllink.css';
 import React, { useState } from 'react';
 import { Link } from '@inertiajs/react';
+import SkillLinkLogo from '../Components/SkillLinkLogo';
 
 export default function AuthenticatedLayout({ user, header, children, hideMobileNavigation = false }) {
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
 
     return (
-        <div className="skilllink-screen min-h-screen bg-gray-100">
+        <div className="skilllink-screen sl-auth-surface min-h-screen">
             {/* --- TOP NAVIGATION BAR --- */}
-            <nav className={`${hideMobileNavigation ? 'hidden sm:block' : ''} bg-white border-b border-gray-100`}>
+            <nav className={`${hideMobileNavigation ? 'hidden sm:block' : ''} sl-legacy-navigation bg-white border-b border-[var(--sl-border)]`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between h-16">
 
@@ -16,10 +17,8 @@ export default function AuthenticatedLayout({ user, header, children, hideMobile
                         <div className="flex">
                             {/* Logo */}
                             <div className="shrink-0 flex items-center">
-                                <Link href="/app"> {/* ✅ FIXED: Points to /app */}
-                                    <h1 className="text-2xl font-semibold text-[#0965e8] tracking-tighter">
-                                        SkillLink
-                                    </h1>
+                                <Link href="/app">
+                                    <SkillLinkLogo className="w-32" />
                                 </Link>
                             </div>
 
@@ -111,7 +110,7 @@ export default function AuthenticatedLayout({ user, header, children, hideMobile
                     <div className="pt-2 pb-3 space-y-1">
                         <Link
                             href="/app" // ✅ FIXED: Changed from /dashboard to /app
-                            className="block w-full pl-3 pr-4 py-2 border-l-4 border-blue-400 text-left text-base font-medium text-blue-700 bg-blue-50 focus:outline-none transition duration-150 ease-in-out"
+                            className="block w-full pl-3 pr-4 py-2 border border-[var(--sl-border)] text-left text-base font-medium text-blue-700 bg-blue-50 focus:outline-none transition duration-150 ease-in-out"
                         >
                             Dashboard
                         </Link>
@@ -120,7 +119,7 @@ export default function AuthenticatedLayout({ user, header, children, hideMobile
                         {!user.is_repairer && (
                             <Link
                                 href="/become-repairer"
-                                className="block w-full pl-3 pr-4 py-2 border-l-4 border-transparent text-left text-base font-bold text-gray-600 hover:text-[#0965e8] hover:bg-gray-50 hover:border-gray-300 focus:outline-none transition duration-150 ease-in-out"
+                                className="block w-full pl-3 pr-4 py-2 border border-transparent text-left text-base font-bold text-gray-600 hover:text-[#0965e8] hover:bg-gray-50 hover:border-gray-300 focus:outline-none transition duration-150 ease-in-out"
                             >
                                 Offer Services
                             </Link>
@@ -139,7 +138,7 @@ export default function AuthenticatedLayout({ user, header, children, hideMobile
                                 href="/logout"
                                 method="post"
                                 as="button"
-                                className="block w-full text-left pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-50 hover:border-gray-300 focus:outline-none transition duration-150 ease-in-out"
+                                className="block w-full text-left pl-3 pr-4 py-2 border border-transparent text-base font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-50 hover:border-gray-300 focus:outline-none transition duration-150 ease-in-out"
                             >
                                 Log Out
                             </Link>

@@ -16,14 +16,14 @@ export default function useMobileTab(defaultTab, aliases = {}) {
         return () => window.removeEventListener('popstate', onBack);
     }, [defaultTab]);
 
-    const setTab = useCallback(next => {
+    const setTab = useCallback((next, state = {}) => {
         const value = typeof next === 'function' ? next(currentTab.current) : next;
-        if (value === currentTab.current) return;
+        if (value === currentTab.current && !Object.keys(state).length) return;
         const url = new URL(window.location.href);
         if (value === defaultTab) url.searchParams.delete('tab');
         else url.searchParams.set('tab', value);
         const { skilllinkServiceStep, skilllinkJobStatus, skilllinkBookingView, ...previousState } = window.history.state || {};
-        window.history.pushState({ ...previousState, skilllinkMobileNavigation: true }, '', url);
+        window.history.pushState({ ...previousState, ...state, skilllinkMobileNavigation: true }, '', url);
         currentTab.current = value;
         updateTab(value);
     }, [defaultTab]);
@@ -33,5 +33,10 @@ export default function useMobileTab(defaultTab, aliases = {}) {
         else setTab(fallback);
     }, [setTab]);
 
-    return [tab, setTab, backTo];
+    const syncTab = useCallback(value => {
+        currentTab.current = value;
+        updateTab(value);
+    }, []);
+
+    return [tab, setTab, backTo, syncTab];
 }

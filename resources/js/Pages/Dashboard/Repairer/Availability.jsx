@@ -3,12 +3,14 @@ import React from 'react';
 import { useForm, Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout'; // Assuming you use the default layout
 import PrimaryButton from '@/Components/PrimaryButton';
+import { ProviderHeading, useDesktopViewport } from '../../../Layouts/DesktopWorkspace';
 
 const DAYS_OF_WEEK = [
     'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 ];
 
 export default function Availability({ auth, schedule }) {
+    const desktop = useDesktopViewport();
     // Initialize the form with the schedule passed from the Controller
     const { data, setData, put, processing, errors, recentlySuccessful } = useForm({
         schedule: schedule || []
@@ -29,16 +31,9 @@ export default function Availability({ auth, schedule }) {
         setData('schedule', newSchedule);
     };
 
-    return (
-        <AuthenticatedLayout
-            user={auth.user}
-            header={<h2 className="font-semibold text-xl text-gray-800 leading-tight">Manage Availability</h2>}
-        >
-            <Head title="My Schedule" />
-
-            <div className="py-12">
-                <div className="max-w-4xl mx-auto sm:px-6 lg:px-8">
-                    <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
+    const editor = (
+                <div className={desktop ? 'min-w-0' : 'max-w-4xl mx-auto sm:px-6 lg:px-8'}>
+                    <div className="sl-surface-card overflow-hidden rounded-xl p-6">
 
                         <header className="mb-6">
                             <h3 className="text-lg font-medium text-gray-900">Weekly Schedule</h3>
@@ -52,7 +47,7 @@ export default function Availability({ auth, schedule }) {
                                 {data.schedule.map((day, index) => (
                                     <div
                                         key={day.day_of_week}
-                                        className={`flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between p-3 rounded-lg border ${day.is_active ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-100'}`}
+                                        className={`flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between p-3 rounded-lg border ${day.is_active ? 'bg-[var(--sl-services)] border-[var(--sl-border)]' : 'bg-[var(--sl-page)] border-[var(--sl-border)]'}`}
                                     >
                                         {/* Left: Checkbox & Day Name */}
                                         <div className="flex items-center space-x-3 sm:w-1/3">
@@ -106,7 +101,16 @@ export default function Availability({ auth, schedule }) {
 
                     </div>
                 </div>
-            </div>
+    );
+    if (desktop && auth.user.is_repairer) return <main className="sl-provider-content">
+        <Head title="Schedule" />
+        <ProviderHeading title="Schedule" description="Manage your standard weekly availability." />
+        {editor}
+    </main>;
+    return (
+        <AuthenticatedLayout user={auth.user} header={<h2 className="font-semibold text-xl text-gray-800 leading-tight">Manage Availability</h2>}>
+            <Head title="My Schedule" />
+            <div className="py-12">{editor}</div>
         </AuthenticatedLayout>
     );
 }

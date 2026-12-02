@@ -92,16 +92,20 @@ export default function Dashboard({
         document.addEventListener('visibilitychange', refreshConversations);
 
         const channel = `messages.${user.user_id}`;
+        let removeListener;
         if (window.Echo) {
-            window.Echo.private(channel).listen('.message.sent', event => {
+            const subscription = window.Echo.private(channel);
+            const receive = event => {
                 setConversationSummaries(current => applyConversationEvent(current, event, user.user_id));
                 refreshConversations();
-            });
+            };
+            subscription.listen('.message.sent', receive);
+            removeListener = () => subscription.stopListening('.message.sent', receive);
         }
         return () => {
             window.clearInterval(timer);
             document.removeEventListener('visibilitychange', refreshConversations);
-            window.Echo?.leave(channel);
+            removeListener?.();
         };
     }, [user.user_id]);
 

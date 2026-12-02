@@ -38,11 +38,11 @@ export default function ReviewModal({ booking, onClose }) {
 
             {/* Modal Content */}
             <div
-                className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden transform transition-all scale-100"
+                className="sl-surface-card w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden transform transition-all scale-100"
                 onClick={(e) => e.stopPropagation()} // Prevent click inside from closing
             >
                 {/* Header */}
-                <div className="bg-gray-50 px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                <div className="bg-[var(--sl-completed)] px-6 py-4 border-b border-[var(--sl-border)] flex justify-between items-center">
                     <h3 className="font-bold text-lg text-gray-800">Rate Service</h3>
                     <button onClick={onClose} className="text-gray-400 hover:text-black text-xl font-bold">×</button>
                 </div>

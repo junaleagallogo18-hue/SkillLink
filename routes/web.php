@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -16,11 +17,10 @@ use App\Http\Middleware\EnsureOnboardingComplete;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingWorkflowController;
 use App\Http\Controllers\ProviderGcashQrController;
+use App\Http\Controllers\PaymentHistoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RepairerAvailabilityController;
 use App\Http\Controllers\GoogleCalendarController;
-use App\Models\Conversation;
-use App\Models\Booking;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\TesdaQualificationController;
 use App\Http\Controllers\AdminQualificationController;
@@ -121,9 +121,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/bookings/{id}/gcash-qr', [BookingWorkflowController::class, 'qrImage']);
 
     // --- SETTINGS ---
+    Route::get('/settings/payment-history', PaymentHistoryController::class)->name('payment-history');
     Route::get('/settings', function (Request $request) {
+      $qrPath = $request->user()->repairerProfile?->gcash_qr_path;
       return Inertia::render('Settings', [
-        'hasGcashQr' => (bool) $request->user()->repairerProfile?->gcash_qr_path,
+        'hasGcashQr' => $qrPath && Storage::disk('local')->exists($qrPath),
         'hasGoogleLogin' => (bool) $request->user()->google_subject,
         'accountLocation' => $request->user()->location,
         'providerProfile' => $request->user()->repairerProfile?->load(['location', 'skills']),
@@ -162,26 +164,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/repairer/availability', [RepairerAvailabilityController::class, 'edit'])->name('availability.edit');
     Route::put('/repairer/availability', [RepairerAvailabilityController::class, 'update'])->name('availability.update');
 
-    Route::get('/test-chat/{bookingId}', function ($bookingId) {
-      $booking = Booking::findOrFail($bookingId);
-      $user = Auth::user();
-
-      // Security Check: Only allow participants
-      if ($user->id !== $booking->customer_id && $user->id !== $booking->repairerProfile->user_id) {
-        abort(403);
-      }
-
-      // Fetch messages eagerly
-      $conversation = Conversation::with(['messages.sender:user_id,name'])
-        ->where('booking_id', $bookingId)
-        ->first();
-
-      return Inertia::render('Chat/TestChat', [
-        'booking' => $booking->only(['id', 'service_type']),
-        'currentUser' => $user->only(['user_id', 'name']),
-        'initialMessages' => $conversation ? $conversation->messages : []
-      ]);
-    })->name('chat.test');
+    Route::get('/test-chat/{bookingId}', [ChatController::class, 'show'])->whereNumber('bookingId')->name('chat.test');
 
     // 2. The API Endpoints (Used by the form to send data)
     // Note: We define these in web.php so they share the user session automatically

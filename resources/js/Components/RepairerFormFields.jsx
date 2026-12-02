@@ -2,12 +2,13 @@ import React from 'react';
 import SkillSelector from '@/Components/SkillSelector'; 
 
 // Receive 'availableSkills' from the parent (which gets it from the Controller)
-export default function RepairerFormFields({ data, setData, errors, availableSkills, pilotAreas = {}, collapseSkillGroups = false }) {
+export default function RepairerFormFields({ data, setData, errors, availableSkills, pilotAreas = {}, collapseSkillGroups = false, desktopSections = false }) {
     
     return (
-        <div className="space-y-5">
+        <div className={desktopSections ? 'grid min-w-0 items-start gap-4 lg:grid-cols-2' : 'space-y-5'}>
             {/* 1. Business Name */}
-            <div>
+            <div className={desktopSections ? 'rounded-xl border border-[var(--sl-border)] bg-[var(--sl-card)] p-4' : undefined}>
+                {desktopSections && <h3 className="mb-2 font-bold">Business identity</h3>}
                 <label className="block text-sm font-medium text-gray-700">Business / Display Name</label>
                 <input
                     type="text"
@@ -19,7 +20,7 @@ export default function RepairerFormFields({ data, setData, errors, availableSki
                 {errors.business_name && <p role="alert" className="mt-1 text-xs text-red-700">{errors.business_name}</p>}
             </div>
 
-            <fieldset>
+            <fieldset className={desktopSections ? 'rounded-xl border border-[var(--sl-border)] bg-[var(--sl-card)] p-4' : undefined}>
                 <legend className="mb-2 text-sm font-medium text-gray-700">Pilot areas you serve</legend>
                 <p className="mb-2 text-xs text-gray-500">Choose every area where you accept jobs, regardless of your saved service pin.</p>
                 <div className="grid gap-2 sm:grid-cols-3">{Object.entries(pilotAreas).map(([slug, label]) => <label key={slug} className="flex items-center gap-2 rounded-lg border border-gray-200 p-2 text-sm"><input type="checkbox" checked={(data.service_areas || []).includes(slug)} onChange={event => setData('service_areas', event.target.checked ? [...(data.service_areas || []), slug] : (data.service_areas || []).filter(area => area !== slug))} />{label}</label>)}</div>
@@ -27,7 +28,8 @@ export default function RepairerFormFields({ data, setData, errors, availableSki
             </fieldset>
 
             {/* 2. SKILLS SELECTOR (Replaces the old dropdown) */}
-            <div>
+            <div className={desktopSections ? 'rounded-xl border border-[var(--sl-border)] bg-[var(--sl-card)] p-4' : undefined}>
+                {desktopSections && <h3 className="mb-2 font-bold">Service catalog</h3>}
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                     Select Your Skills <span className="text-gray-400 font-normal">(Pick at least one)</span>
                 </label>
@@ -43,7 +45,7 @@ export default function RepairerFormFields({ data, setData, errors, availableSki
             </div>
 
             {/* 3. Bio */}
-            <div>
+            <div className={desktopSections ? 'rounded-xl border border-[var(--sl-border)] bg-[var(--sl-card)] p-4' : undefined}>
                 <label className="block text-sm font-medium text-gray-700">Short Bio</label>
                 <textarea
                     rows="3"

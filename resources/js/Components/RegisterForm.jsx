@@ -1,6 +1,7 @@
 import React from "react";
 import { FcGoogle } from "react-icons/fc";
 import { Link } from "@inertiajs/react";
+import SkillLinkLogo from './SkillLinkLogo';
 
 export default function RegisterForm() {
   // We removed useForm and all state variables since we aren't processing inputs manually anymore.
@@ -8,8 +9,8 @@ export default function RegisterForm() {
   return (
     <div className="w-full bg-white border border-gray-200 rounded-xl shadow-sm p-6 sm:p-8">
         {/* Logo */}
-        <div className="flex justify-center mb-4">
-            <span className="text-2xl font-bold tracking-tight text-[#0965e8]">SkillLink</span>
+        <div className="mb-4 flex justify-center lg:hidden">
+            <SkillLinkLogo className="w-36" />
         </div>
 
         {/* Title */}
