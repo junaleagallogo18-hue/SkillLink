@@ -17,8 +17,11 @@ class NotificationController extends Controller
             $booking->repairerProfile?->user_id,
         ], true), 403);
 
-        $mode = $request->validate(['mode' => 'nullable|in:client,provider'])['mode']
-            ?? ($request->user()->repairerProfile ? 'provider' : 'client');
+        $user = $request->user();
+        $mode = $request->validate(['mode' => 'nullable|in:client,provider'])['mode'] ?? null;
+        if ($mode === null || ($mode === 'provider' && ! $user->is_repairer)) {
+            $mode = $booking->customer_id === $user->user_id ? 'client' : 'provider';
+        }
         $destination = ['from' => 'notifications', 'mode' => $mode];
 
         if ($notification->type === 'booking_requested') {
@@ -30,6 +33,10 @@ class NotificationController extends Controller
         }
 
         if (! $notification->read_at) $notification->update(['read_at' => now()]);
+
+        if (in_array($notification->type, ['payment_declared', 'payment_confirmed'], true)) {
+            return redirect()->route('bookings.show', ['id' => $booking->id, ...$destination, 'focus' => 'payment']);
+        }
 
         return $notification->type === 'new_message'
             ? redirect()->route('chat.test', ['bookingId' => $booking->id, ...$destination])

@@ -52,7 +52,7 @@ export default function RepairerRegister({ auth, availableSkills }) {
     };
 
     return (
-        <div className="skilllink-screen min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100 font-sans">
+        <div className="skilllink-screen sl-auth-surface min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 font-sans">
             <Head title="Offer Services" />
 
             <header className="-mt-6 flex min-h-14 w-full items-center gap-2 bg-white px-4 py-3 sm:hidden"><Link href="/app?tab=settings&mode=client" aria-label="Back to Settings" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[#0965e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0965e8]"><FiArrowLeft aria-hidden="true" /></Link><h1 className="min-w-0 text-xl font-semibold text-[#172335]">Offer Services</h1></header>
@@ -61,7 +61,7 @@ export default function RepairerRegister({ auth, availableSkills }) {
                 <p className="mt-2 text-sm text-gray-500">Set up your provider profile and choose your services.</p>
             </div>
 
-            <div className="w-full sm:max-w-lg mt-6 px-6 py-8 bg-white shadow-sm overflow-hidden sm:rounded-lg">
+            <div className="w-full sm:max-w-lg mt-6 px-6 py-8 sl-surface-card overflow-hidden rounded-xl">
                 <form onSubmit={submit} className="space-y-5">
 
                     <RepairerFormFields

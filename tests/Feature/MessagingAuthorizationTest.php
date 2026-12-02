@@ -16,6 +16,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use Tests\TestCase;
 
@@ -136,11 +137,34 @@ class MessagingAuthorizationTest extends TestCase
         $stranger = User::create(['name' => 'Stranger', 'email' => 'stranger@example.test', 'password' => 'password']);
         $this->actingAs($stranger);
 
+        $this->get("/test-chat/{$booking->id}")->assertForbidden();
         $this->getJson("/api/messages/{$booking->id}")->assertForbidden();
         $this->postJson("/api/messages/{$booking->id}", ['message' => 'Intrusion'])->assertForbidden();
         $this->getJson("/api/bookings/{$booking->id}/messages")->assertForbidden();
         $this->postJson("/api/bookings/{$booking->id}/messages", ['message' => 'Intrusion'])->assertForbidden();
         $this->assertDatabaseMissing('messages', ['content' => 'Intrusion']);
+    }
+
+    public function test_direct_conversation_inbox_exposes_only_the_viewers_bookings(): void
+    {
+        [$customer, $provider, $booking] = $this->booking();
+        $other = User::factory()->create(['name' => 'Other customer']);
+        Booking::create([
+            'customer_id' => $other->user_id,
+            'repairer_profile_id' => $booking->repairer_profile_id,
+            'service_type' => 'Other service',
+            'scheduled_at' => now()->addDays(2),
+            'status' => 'confirmed',
+        ]);
+
+        $path = "/test-chat/{$booking->id}";
+        $this->actingAs($customer)->get($path)->assertInertia(fn (Assert $page) => $page
+            ->component('Chat/TestChat')->where('counterpart', 'Example Provider')
+            ->has('conversations', 1)->where('conversations.0.booking_id', $booking->id)
+            ->has('initialMessages', 1));
+        $this->actingAs($provider)->get($path)->assertInertia(fn (Assert $page) => $page
+            ->where('counterpart', 'Customer')->has('conversations', 2)
+            ->where('conversations.0.booking_id', $booking->id));
     }
 
     public function test_private_message_channel_belongs_only_to_its_user(): void

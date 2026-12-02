@@ -88,7 +88,13 @@ class BookingWorkflowTest extends TestCase
         $this->post("$url/confirm-payment")->assertForbidden();
         $this->actingAs($provider)->post("$url/confirm-payment")->assertRedirect();
         $confirmedAt = $booking->fresh()->provider_payment_confirmed_at;
-        $this->post("$url/confirm-payment")->assertRedirect();
+        $this->post("$url/confirm-payment")->assertRedirect()->assertSessionHas('message', 'Receipt was already confirmed.');
+        $this->assertEquals($confirmedAt, $booking->fresh()->provider_payment_confirmed_at);
+        $reportedAt = $booking->fresh()->client_payment_reported_at;
+        $this->actingAs($client)->post("$url/report-payment")->assertRedirect()
+            ->assertSessionHas('message', 'The provider has already confirmed receipt.');
+        $this->post("$url/accept-completion")->assertRedirect()->assertSessionHas('message', 'Work completion was already accepted.');
+        $this->assertEquals($reportedAt, $booking->fresh()->client_payment_reported_at);
         $this->assertEquals($confirmedAt, $booking->fresh()->provider_payment_confirmed_at);
         $this->assertSame('completed', $booking->fresh()->status);
     }
@@ -119,21 +125,36 @@ class BookingWorkflowTest extends TestCase
         $this->assertNotNull($booking->fresh()->provider_payment_confirmed_at);
     }
 
-    public function test_provider_cannot_confirm_early_and_removed_qr_blocks_reporting_until_cash_is_selected(): void
+    public function test_provider_cannot_confirm_early_and_saved_gcash_can_be_reported_after_qr_removal(): void
     {
         [$client, $provider, , $profile, $booking] = $this->people('completion_requested');
         $url = "/bookings/{$booking->id}";
         $this->actingAs($provider)->post("$url/confirm-payment")->assertSessionHasErrors('message');
         $this->actingAs($client)->post("$url/accept-completion")->assertRedirect();
+        $this->actingAs($provider)->post("$url/confirm-payment")->assertSessionHasErrors('message');
         $this->actingAs($provider)->post('/provider/gcash-qr', ['qr_image' => UploadedFile::fake()->image('qr.png')])->assertRedirect();
         $this->actingAs($client)->post("$url/payment-method", ['payment_method' => 'gcash_qr'])->assertRedirect();
         $this->actingAs($provider)->delete('/provider/gcash-qr')->assertRedirect();
         $this->actingAs($client)->get("$url/gcash-qr")->assertNotFound();
-        $this->post("$url/report-payment")->assertSessionHasErrors('message');
-        $this->post("$url/payment-method", ['payment_method' => 'cash'])->assertRedirect();
         $this->post("$url/report-payment")->assertRedirect();
-        $this->assertSame('cash', $booking->fresh()->payment_method);
+        $this->post("$url/payment-method", ['payment_method' => 'cash'])->assertSessionHasErrors('payment_method');
+        $this->assertSame('gcash_qr', $booking->fresh()->payment_method);
+        $this->assertNotNull($booking->fresh()->client_payment_reported_at);
         $this->assertNull($profile->fresh()->gcash_qr_path);
+    }
+
+    public function test_a_missing_qr_file_cannot_be_selected_and_legacy_active_work_can_complete(): void
+    {
+        [$client, $provider, $other, $profile, $booking] = $this->people('in_progress');
+        $url = "/bookings/{$booking->id}";
+        $this->actingAs($other)->post("$url/complete")->assertForbidden();
+        $this->actingAs($provider)->post("$url/complete")->assertRedirect();
+        $this->assertSame('completion_requested', $booking->fresh()->status);
+        $this->actingAs($client)->post("$url/accept-completion")->assertRedirect();
+        $profile->update(['gcash_qr_path' => 'gcash-qr/missing.png']);
+        $this->get($url)->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('hasGcashQr', false));
+        $this->post("$url/payment-method", ['payment_method' => 'gcash_qr'])->assertSessionHasErrors('payment_method');
+        $this->assertNull($booking->fresh()->payment_method);
     }
 
     public function test_provider_can_replace_and_remove_only_own_qr(): void

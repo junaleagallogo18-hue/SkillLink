@@ -4,12 +4,9 @@ namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
-
-// We are overriding the default Laravel email notification template
 
 class VerifyEmail extends Notification
 {
@@ -33,10 +30,13 @@ class VerifyEmail extends Notification
         $verificationUrl = $this->verificationUrl($notifiable);
 
         return (new MailMessage)
-            ->subject('Verify Email Address')
-            ->line('Please click the button below to verify your email address for the Fix Me platform.')
+            ->from(config('mail.from.address'), 'SkillLink')
+            ->subject('Verify your SkillLink email address')
             ->action('Verify Email Address', $verificationUrl)
-            ->line('If you did not create an account, no further action is required.');
+            ->view([
+                'html' => 'emails.verify-email',
+                'text' => 'emails.verify-email-text',
+            ]);
     }
 
     /**

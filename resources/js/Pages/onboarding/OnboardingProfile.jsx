@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import RepairerFormFields from '@/Components/RepairerFormFields';
 import LocationPicker from '@/Components/LocationPicker';
+import SkillLinkLogo from '@/Components/SkillLinkLogo';
 
 export default function OnboardingProfile({ auth, availableSkills }) {
     const [step, setStep] = useState(1);
@@ -87,8 +88,9 @@ export default function OnboardingProfile({ auth, availableSkills }) {
     };
 
     return (
-        <div className="skilllink-screen min-h-screen flex flex-col items-center justify-center bg-gray-50 py-12 px-4 font-sans">
+        <div className="skilllink-screen sl-auth-surface min-h-screen flex flex-col items-center justify-center py-12 px-4 font-sans">
             <Head title="Welcome to SkillLink" />
+            <SkillLinkLogo className="mb-6 w-36" />
 
             {/* PROGRESS INDICATOR */}
             <div className="mb-8 flex items-center space-x-2 text-sm font-medium text-gray-400">
@@ -114,15 +116,15 @@ export default function OnboardingProfile({ auth, availableSkills }) {
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-                            <button onClick={() => selectRole('customer')} className="group relative flex flex-col items-center p-5 sm:p-8 bg-white border-2 border-gray-200 rounded-2xl hover:border-blue-500 hover:shadow-sm transition-all duration-300">
-                                <div className="h-20 w-20 bg-blue-100 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                            <button onClick={() => selectRole('customer')} data-tone="blue" className="group relative flex flex-col items-center p-5 sm:p-8 sl-surface-card sl-action-tile rounded-2xl hover:border-blue-500 hover:shadow-sm transition-all duration-300">
+                                <div className="h-20 w-20 bg-[var(--sl-icon-bg)] rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                                     <svg className="w-10 h-10 text-[#0965e8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                                 </div>
                                 <h3 className="text-xl font-bold text-gray-900 group-hover:text-[#0965e8]">Find a Service</h3>
                             </button>
 
-                            <button onClick={() => selectRole('repairer')} className="group relative flex flex-col items-center p-5 sm:p-8 bg-white border-2 border-gray-200 rounded-2xl hover:border-blue-500 hover:shadow-sm transition-all duration-300">
-                                <div className="h-20 w-20 bg-blue-100 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                            <button onClick={() => selectRole('repairer')} data-tone="teal" className="group relative flex flex-col items-center p-5 sm:p-8 sl-surface-card sl-action-tile rounded-2xl hover:border-blue-500 hover:shadow-sm transition-all duration-300">
+                                <div className="h-20 w-20 bg-[var(--sl-icon-bg)] rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                                     <svg className="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                 </div>
                                 <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600">Offer Services</h3>
@@ -133,7 +135,7 @@ export default function OnboardingProfile({ auth, availableSkills }) {
 
                 {/* STEP 2: BASIC INFO */}
                 {step === 2 && (
-                    <div className="bg-white p-5 sm:p-8 rounded-xl shadow-sm border border-gray-100 animate-fade-in-right max-w-lg mx-auto">
+                    <div className="sl-surface-card p-5 sm:p-8 rounded-xl animate-fade-in-right max-w-lg mx-auto">
                         <div className="mb-6">
                             <button onClick={goBack} className="text-sm text-gray-400 hover:text-gray-600 mb-4 flex items-center">
                                 &larr; Back to Role Selection
@@ -223,7 +225,7 @@ export default function OnboardingProfile({ auth, availableSkills }) {
 
                 {/* STEP 3: BUSINESS INFO */}
                 {step === 3 && data.is_repairer && (
-                    <div className="bg-white p-5 sm:p-8 rounded-xl shadow-sm border border-gray-100 animate-fade-in-right max-w-lg mx-auto">
+                    <div className="sl-surface-card p-5 sm:p-8 rounded-xl animate-fade-in-right max-w-lg mx-auto">
                         <div className="mb-6">
                             <button onClick={goBack} className="text-sm text-gray-400 hover:text-gray-600 mb-4 flex items-center">
                                 &larr; Back to Personal Details

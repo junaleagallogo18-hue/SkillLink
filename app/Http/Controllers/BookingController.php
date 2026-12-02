@@ -207,7 +207,7 @@ class BookingController extends Controller
             if ($booking->status === 'completion_requested') {
                 return;
             }
-            if (!in_array($booking->status, ['confirmed', 'completion_disputed'], true)) {
+            if (!in_array($booking->status, ['confirmed', 'in_progress', 'completion_disputed'], true)) {
                 throw ValidationException::withMessages(['message' => 'Only confirmed or disputed work can be submitted for client confirmation.']);
             }
 

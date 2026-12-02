@@ -11,9 +11,29 @@ use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use App\Services\NotificationRecorder;
+use App\Support\ConversationSummaries;
+use Inertia\Inertia;
 
 class ChatController extends Controller
 {
+    public function show(Request $request, int $bookingId)
+    {
+        $booking = Booking::with('repairerProfile:id,user_id,business_name')->findOrFail($bookingId);
+        $this->authorizeParticipant($request, $booking);
+        $user = $request->user();
+        $messages = $booking->conversation?->messages()->with('sender:user_id,name')->get();
+
+        return Inertia::render('Chat/TestChat', [
+            'booking' => $booking->only(['id', 'service_type']),
+            'currentUser' => $user->only(['user_id', 'name']),
+            'participantRole' => $booking->customer_id === $user->user_id ? 'client' : 'provider',
+            'initialMessages' => $messages ?? [],
+            'conversations' => fn () => ConversationSummaries::forUser($user),
+            'counterpart' => $booking->customer_id === $user->user_id
+                ? $booking->repairerProfile->business_name : $booking->customer?->name,
+        ]);
+    }
+
     // 1. Get messages
     public function fetchMessages(Request $request, $bookingId)
     {
