@@ -32,7 +32,7 @@ class AdminQualificationReviewTest extends TestCase
         $provider = User::create(['name' => 'Provider', 'email' => 'provider@example.test', 'password' => 'password']);
         $other = User::create(['name' => 'Other', 'email' => 'other@example.test', 'password' => 'password']);
         $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'password']);
-        $admin->forceFill(['is_admin' => true])->save();
+        $admin->forceFill(['is_admin' => true, 'email_verified_at' => now()])->save();
         $profile = RepairerProfile::create(['user_id' => $provider->user_id, 'business_name' => 'Example']);
         Storage::disk('local')->put('tesda-certificates/test.png', 'private-test-image');
         $qualification = TesdaQualification::create([
@@ -63,7 +63,7 @@ class AdminQualificationReviewTest extends TestCase
     {
         [$item, $provider, $other, $admin] = $this->submission();
         $path = "/admin/qualifications/{$item->id}";
-        $this->get('/admin/qualifications')->assertRedirect('/login');
+        $this->get('/admin/qualifications')->assertRedirect('/admin/login');
         $this->actingAs($provider)->get('/admin/qualifications')->assertForbidden();
         $this->get("{$path}/image")->assertForbidden();
         $this->post("{$path}/review", $this->evidence('registry_match', 'match_found'))->assertForbidden();
@@ -90,7 +90,9 @@ class AdminQualificationReviewTest extends TestCase
         $this->actingAs($provider)->get('/provider/tesda-qualifications')->assertOk()->assertSee('Matched manually in registry.');
         $this->get('/provider/tesda-qualifications')->assertInertia(fn (Assert $page) => $page
             ->component('TesdaQualifications')->where('qualifications.0.registry_result', 'match_found')
-            ->where('qualifications.0.registry_checked_on', now()->toDateString())->etc());
+            ->where('qualifications.0.registry_checked_on', now()->toDateString())
+            ->missing('qualifications.0.registry_reference')->missing('qualifications.0.registry_source')
+            ->missing('qualifications.0.reviewed_by')->missing('qualifications.0.image_path')->etc());
         $this->delete("/provider/tesda-qualifications/{$item->id}")->assertStatus(409);
         Storage::disk('local')->assertExists($item->image_path);
     }
@@ -120,9 +122,9 @@ class AdminQualificationReviewTest extends TestCase
         $this->assertSame('unconfirmed', $history[1]->outcome);
         $this->assertSame('No match could be confirmed.', $history[1]->review_note);
         $this->actingAs($admin)->get('/admin/qualifications')->assertInertia(fn (Assert $page) => $page
-            ->component('AdminQualifications')->has('qualifications.data.0.review_history', 2)
-            ->where('qualifications.data.0.review_history.0.outcome', 'unconfirmed')
-            ->where('qualifications.data.0.review_history.1.outcome', 'follow_up')->etc());
+            ->component('AdminQualifications')->has('selected.review_history', 2)
+            ->where('selected.review_history.0.outcome', 'unconfirmed')
+            ->where('selected.review_history.1.outcome', 'follow_up')->etc());
         $this->actingAs($item->repairerProfile->user)->get('/provider/tesda-qualifications')
             ->assertDontSee('Expiry needs follow-up.')
             ->assertSee('No match could be confirmed.');
@@ -195,5 +197,53 @@ class AdminQualificationReviewTest extends TestCase
             ->component('AdminQualifications')->has('qualifications.data', 6)
             ->where('qualifications.total', 46)->where('qualifications.current_page', 3)
             ->where('qualifications.data.0.id', 6)->where('qualifications.data.5.id', 1)->etc());
+    }
+
+    public function test_workspace_is_private_and_reviewers_cannot_decide_their_own_case(): void
+    {
+        [$item, $provider, $other, $admin] = $this->submission('needs_clarification');
+        foreach (['/admin', '/admin/reviews', '/admin/account'] as $path) {
+            $this->actingAs($other)->get($path)->assertForbidden();
+            $response = $this->actingAs($admin)->get($path)->assertOk();
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        }
+        $this->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->where('view', 'overview')->where('counts.total', 1)
+            ->where('counts.pending', 1)->where('counts.clarification', 1)
+            ->has('recent', 1)->etc());
+        $provider->forceFill(['is_admin' => true, 'email_verified_at' => now()])->save();
+        $this->actingAs($provider)->get('/admin/qualifications?qualification='.$item->id)
+            ->assertInertia(fn (Assert $page) => $page->where('selected.own_submission', true)->etc());
+        $this->post("/admin/qualifications/{$item->id}/review", $this->evidence('registry_match', 'match_found'))->assertForbidden();
+        $this->assertDatabaseCount('tesda_qualification_reviews', 0);
+        $provider->forceFill(['email_verified_at' => null])->save();
+        $this->get('/admin')->assertForbidden();
+    }
+
+    public function test_workspace_filters_and_preserves_history_after_owner_removes_private_image(): void
+    {
+        [$item, $provider, $other, $admin] = $this->submission();
+        $certificate = "/provider/tesda-qualifications/{$item->id}/image";
+        $this->actingAs($provider)->delete($certificate)->assertStatus(409);
+        $this->actingAs($admin)->get('/admin/qualifications?q=Test+title&review=pending')
+            ->assertInertia(fn (Assert $page) => $page->has('qualifications.data', 1)
+                ->where('selected.id', $item->id)->missing('qualifications.data.0.extracted_details')->etc());
+        $this->get('/admin/qualifications?q=Provider&screening=processing_failed')
+            ->assertInertia(fn (Assert $page) => $page->has('qualifications.data', 0)->etc());
+        $this->post("/admin/qualifications/{$item->id}/review", $this->evidence('registry_match', 'match_found'))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($other)->delete($certificate)->assertNotFound();
+        $this->actingAs($provider)->delete($certificate)->assertRedirect();
+        $this->delete($certificate)->assertRedirect();
+        $this->get($certificate)->assertNotFound();
+        Storage::disk('local')->assertMissing($item->image_path);
+        $this->assertNotNull($item->fresh()->image_removed_at);
+        $this->assertDatabaseCount('tesda_qualification_reviews', 1);
+        $this->actingAs($admin)->get("/admin/qualifications/{$item->id}/image")->assertNotFound();
+        $this->get('/admin/review-history?q=Provider&outcome=registry_match')
+            ->assertRedirect('/admin/reviews?q=Provider&outcome=registry_match');
+        $this->get('/admin/reviews?q=Provider&outcome=registry_match')
+            ->assertInertia(fn (Assert $page) => $page->has('reviews.data', 1)
+                ->where('reviews.data.0.qualification.id', $item->id)->where('reviews.data.0.reviewer_name', 'Admin')->etc());
     }
 }

@@ -34,7 +34,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // THIS IS THE MISSING PART
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->routeIs('admin.*')
+                    ? $request->user()?->only(['user_id', 'name', 'email', 'is_admin'])
+                    : $request->user(),
             ],
             'pilotAreas' => config('pilot_areas.areas'),
             'workspaceUnread' => fn () => $request->user() && !$request->routeIs('dashboard')

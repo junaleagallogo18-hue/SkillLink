@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -14,10 +15,13 @@ class TesdaCertificateScreening
 {
     public function screen(TesdaQualification $qualification): void
     {
-        // The conditional update prevents two concurrent retries from sending the same document.
-        $claimed = TesdaQualification::whereKey($qualification->id)
-            ->whereIn('processing_status', ['uploaded', 'processing_failed'])
-            ->update(['processing_status' => 'processing', 'failure_reason' => null]);
+        // A recovered attempt supersedes a previous worker that may still be returning.
+        $attempt = (string) Str::uuid();
+        $claimed = TesdaQualification::whereKey($qualification->id)->whereNull('image_removed_at')
+            ->where(fn ($query) => $query->whereIn('processing_status', ['uploaded', 'processing_failed'])
+                ->orWhere(fn ($stale) => $stale->where('processing_status', 'processing')
+                    ->where('updated_at', '<=', now()->subMinutes(TesdaQualification::SCREENING_RECOVERY_MINUTES))))
+            ->update(['processing_status' => 'processing', 'failure_reason' => null, 'screening_attempt' => $attempt]);
         if (!$claimed) {
             return;
         }
@@ -57,9 +61,8 @@ class TesdaCertificateScreening
                 throw new RuntimeException('Screening returned an unreadable response. Please retry.');
             }
 
-            $fields = ['holder_name', 'certificate_number', 'qualification_title', 'nc_level', 'issue_date', 'expiry_date', 'issuing_office'];
             $rules = ['document_type' => 'required|in:NC,COC,other,uncertain'];
-            foreach ($fields as $field) $rules[$field] = 'present|nullable|string|max:255';
+            foreach (array_slice(TesdaQualification::TRANSCRIBED_FIELDS, 1) as $field) $rules[$field] = 'present|nullable|string|max:255';
             foreach (['readability_issues', 'missing_fields', 'visible_inconsistencies'] as $field) {
                 $rules[$field] = 'present|array|max:20';
                 $rules[$field.'.*'] = 'string|max:255';
@@ -83,18 +86,22 @@ class TesdaCertificateScreening
             if ($holder && mb_strtolower(trim(preg_replace('/\s+/', ' ', $holder))) !== mb_strtolower(trim(preg_replace('/\s+/', ' ', $owner)))) {
                 $issues[] = 'The visible holder name differs from the account name; please clarify.';
             }
-            $details = array_intersect_key($validated, array_flip(array_merge(['document_type'], $fields)));
-            $qualification->update([
+            $details = array_intersect_key($validated, array_flip(TesdaQualification::TRANSCRIBED_FIELDS));
+            $result = [
                 'processing_status' => $issues || $validated['document_type'] === 'uncertain' ? 'needs_clarification' : 'screening_complete',
                 'extracted_details' => $details,
                 'issues' => array_values(array_unique($issues)),
                 'failure_reason' => null,
-            ]);
+            ];
         } catch (Throwable $error) {
-            $qualification->update([
+            $result = [
                 'processing_status' => 'processing_failed',
-                'failure_reason' => $error instanceof RuntimeException ? $error->getMessage() : 'Screening could not finish. Please retry later.',
-            ]);
+                'failure_reason' => get_class($error) === RuntimeException::class ? $error->getMessage() : 'Screening could not finish. Please retry later.',
+            ];
         }
+
+        $values = array_intersect_key($qualification->fill($result)->getAttributes(), $result);
+        TesdaQualification::whereKey($qualification->id)->where('screening_attempt', $attempt)
+            ->whereNull('image_removed_at')->update($values + ['screening_attempt' => null]);
     }
 }

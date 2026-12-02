@@ -9,7 +9,7 @@ import { WorkspaceRoute } from './Layouts/DesktopWorkspace';
 
 const appName = 'SkillLink';
 const workspacePages = new Set([
-    'BookingDetails', 'PaymentHistory', 'Settings', 'TesdaQualifications', 'AdminQualifications',
+    'BookingDetails', 'PaymentHistory', 'Settings', 'TesdaQualifications',
     'Chat/TestChat', 'Dashboard/Repairer/Availability', 'RepairerRegister',
 ]);
 const pages = import.meta.glob('./Pages/**/*.jsx');

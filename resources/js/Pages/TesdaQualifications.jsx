@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import '../skilllink.css';
 import { FiClipboard, FiFileText, FiUploadCloud } from 'react-icons/fi';
 import { AccentIcon, MobilePageHeader } from '../Components/MobileUi';
@@ -32,6 +32,7 @@ export default function TesdaQualifications({ qualifications = [] }) {
     const { data, setData, post, processing, errors, reset } = useForm({ certificate: null, consent: false });
     const [preview, setPreview] = useState(null);
     const [localError, setLocalError] = useState('');
+    const actionError = usePage().props.errors?.qualification;
 
     useEffect(() => {
         if (!data.certificate) { setPreview(null); return; }
@@ -74,7 +75,7 @@ export default function TesdaQualifications({ qualifications = [] }) {
             {(localError || errors.certificate) && <p role="alert" className="text-sm text-red-700">{localError || errors.certificate}</p>}
             <label className="flex items-start gap-3 rounded-xl bg-[var(--sl-page)] p-3 text-sm leading-relaxed">
                 <input type="checkbox" checked={data.consent} onChange={event => setData('consent', event.target.checked)} className="mt-1 size-4 shrink-0" />
-                <span>I consent to sending this certificate image to Google's Gemini service for preliminary screening.</span>
+                <span>I consent to sending this certificate image to Google's Gemini service for preliminary screening, including any retry I request. Authorized SkillLink reviewers may inspect it for qualification review.</span>
             </label>
             {errors.consent && <p role="alert" className="text-sm text-red-700">{errors.consent}</p>}
             <button type="submit" disabled={!data.certificate || !data.consent || processing} className="sl-qualification-primary">
@@ -84,12 +85,14 @@ export default function TesdaQualifications({ qualifications = [] }) {
     </section>;
     const screening = <section className="sl-qualification-section" aria-labelledby="screening-title">
         <div className="sl-tool-heading" data-tone="teal"><AccentIcon Icon={FiFileText} tone="teal" /><h2 id="screening-title">AI Screening Results</h2></div>
-        <p className="text-sm text-[#50627a]">AI screening transcribes visible fields and flags issues for review.</p>
+        <p className="text-sm text-[#50627a]">AI screening transcribes visible fields and flags issues for review. Reload this page if screening was interrupted. Recovery can take up to two minutes to become available.</p>
+        {actionError && <p role="alert" className="sl-qualification-issues" data-tone="red">{actionError}</p>}
         {!displayed.length && <p className="sl-qualification-card text-sm text-[#50627a]">No screening results yet.</p>}
         {displayed.map(item => <article key={item.id} className="sl-qualification-card">
             <SubmissionHeading item={item} />
             <Status tone={screeningTone(item.processing_status)}>{labels[item.processing_status] || 'Status unavailable'}</Status>
-            <a href={'/provider/tesda-qualifications/' + item.id + '/image'} target="_blank" rel="noreferrer" className="w-fit break-words text-sm font-semibold text-[#1553ab] underline">View private image</a>
+            {item.image_removed_at ? <p className="text-sm text-[#50627a]">Private image removed. Screening and review records are retained.</p>
+                : <a href={'/provider/tesda-qualifications/' + item.id + '/image'} target="_blank" rel="noreferrer" className="w-fit break-words text-sm font-semibold text-[#1553ab] underline">View private image</a>}
             {item.extracted_details && <dl className="sl-qualification-fields">
                 {fields.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{item.extracted_details[key] || 'Not readable'}</dd></div>)}
             </dl>}
@@ -98,11 +101,14 @@ export default function TesdaQualifications({ qualifications = [] }) {
             </div>}
             {item.failure_reason && <p role="alert" className="sl-qualification-issues" data-tone="red">{item.failure_reason}</p>}
             <div className="flex flex-wrap gap-2">
-                {item.processing_status === 'processing_failed' && <button type="button"
+                {item.can_retry && <button type="button"
                     onClick={() => router.post('/provider/tesda-qualifications/' + item.id + '/retry')} className="sl-qualification-primary">Retry screening</button>}
-                {item.verification_status === 'pending' && <button type="button" className="sl-qualification-remove" onClick={() => {
+                {item.can_delete && <button type="button" className="sl-qualification-remove" onClick={() => {
                     if (window.confirm('Delete this submission and its image?')) router.delete('/provider/tesda-qualifications/' + item.id);
                 }}>Delete</button>}
+                {item.can_remove_image && <button type="button" className="sl-qualification-remove" onClick={() => {
+                    if (window.confirm('Remove this private image? The screening results and manual review record will stay.')) router.delete('/provider/tesda-qualifications/' + item.id + '/image');
+                }}>Remove private image</button>}
             </div>
         </article>)}
     </section>;

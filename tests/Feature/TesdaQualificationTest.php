@@ -65,6 +65,8 @@ class TesdaQualificationTest extends TestCase
         $record = TesdaQualification::firstOrFail();
         $this->assertSame('screening_complete', $record->processing_status, $record->failure_reason ?? 'none');
         $this->assertSame('pending', $record->verification_status);
+        $this->assertNotNull($record->consented_at);
+        $this->assertSame(TesdaQualification::CONSENT_VERSION, $record->consent_version);
         $this->assertSame('ABC123', $record->extracted_details['certificate_number']);
         Storage::disk('local')->assertExists($record->image_path);
         $this->get("/provider/tesda-qualifications/{$record->id}/image")->assertOk()->assertHeader('Content-Type', 'image/png');
@@ -133,6 +135,24 @@ class TesdaQualificationTest extends TestCase
         $this->assertSame('needs_clarification', $record->processing_status);
         $this->assertSame('pending', $record->verification_status);
         $this->assertCount(2, $record->issues);
+    }
+
+    public function test_interrupted_screening_can_be_recovered_without_replacing_consent_or_the_review(): void
+    {
+        $this->actingAs($this->provider());
+        $this->fakeGemini($this->extraction());
+        $this->upload();
+        $item = TesdaQualification::firstOrFail();
+        $consented = $item->consented_at;
+        $item->forceFill(['processing_status' => 'processing', 'verification_status' => 'follow_up'])->save();
+        $path = "/provider/tesda-qualifications/{$item->id}";
+        $this->post("{$path}/retry")->assertStatus(409);
+        $this->travel(3)->minutes();
+        $this->post("{$path}/retry")->assertRedirect();
+        $this->assertSame('screening_complete', $item->fresh()->processing_status);
+        $this->assertSame('follow_up', $item->fresh()->verification_status);
+        $this->assertSame($consented, $item->fresh()->consented_at);
+        $this->assertNull($item->fresh()->screening_attempt);
     }
 }
 

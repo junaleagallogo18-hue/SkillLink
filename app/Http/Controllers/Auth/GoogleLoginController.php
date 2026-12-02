@@ -16,6 +16,34 @@ use Inertia\Inertia;
 
 class GoogleLoginController extends Controller
 {
+    public function adminLogin(Request $request)
+    {
+        if ($request->user()?->is_admin && $request->user()->hasVerifiedEmail()) {
+            return redirect()->route('admin.overview');
+        }
+
+        return Inertia::render('Auth/AdminLogin', ['signedIn' => $request->user() !== null])
+            ->toResponse($request)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function redirectAdminToGoogle(Request $request)
+    {
+        if ($request->user()) {
+            return redirect()->route('admin.login');
+        }
+
+        $intended = $request->session()->pull('url.intended');
+        $parts = is_string($intended) && strlen($intended) <= 2048 ? parse_url($intended) : false;
+        $path = $parts['path'] ?? '';
+        $return = in_array($path, ['/admin', '/admin/qualifications', '/admin/reviews', '/admin/review-history', '/admin/account'], true)
+            ? $path.(isset($parts['query']) ? '?'.$parts['query'] : '') : '/admin';
+        $request->session()->put('google_oauth_intent', [
+            'purpose' => 'admin', 'expires' => now()->addMinutes(5)->timestamp, 'return' => $return,
+        ]);
+
+        return Inertia::location(Socialite::driver('google')->with(['prompt' => 'select_account'])->redirect());
+    }
+
     public function redirectToGoogle(Request $request)
     {
         $request->session()->put('google_oauth_intent', 'login');
@@ -28,20 +56,31 @@ class GoogleLoginController extends Controller
         return Inertia::location(Socialite::driver('google')->redirect());
     }
 
+    public function linkAdmin(Request $request)
+    {
+        $request->session()->put('google_oauth_intent', 'admin-link:'.$request->user()->getKey());
+        return Inertia::location(Socialite::driver('google')->redirect());
+    }
+
     public function handleGoogleCallback(Request $request)
     {
         $intent = $request->session()->get('google_oauth_intent');
+        $admin = is_array($intent) && ($intent['purpose'] ?? null) === 'admin';
+        $adminLink = $request->user()?->is_admin && $intent === 'admin-link:'.$request->user()->getKey();
         $linking = $request->user()?->hasVerifiedEmail()
-            && $intent === 'link:'.$request->user()->getKey();
-        $destination = $linking ? 'settings' : 'login';
+            && ($adminLink || $intent === 'link:'.$request->user()->getKey());
+        $destination = $admin ? 'admin.login' : ($adminLink ? 'admin.account' : ($linking ? 'settings' : 'login'));
         $failure = fn (string $message) => redirect()->route($destination)->withErrors(['email' => $message]);
 
-        if (! $linking && ($intent !== 'login' || $request->user())) {
+        if (! $linking && ((! $admin && $intent !== 'login') || $request->user())) {
             return $failure('Start Google sign-in again.');
+        }
+        $request->session()->forget('google_oauth_intent');
+        if ($admin && ($intent['expires'] ?? 0) <= now()->timestamp) {
+            return $failure('Your administrator sign-in session expired. Start again.');
         }
 
         try {
-            $request->session()->forget('google_oauth_intent');
             $googleUser = Socialite::driver('google')->user();
             $subject = $googleUser->getId();
             $email = Str::lower(trim((string) $googleUser->getEmail()));
@@ -50,6 +89,16 @@ class GoogleLoginController extends Controller
             if (! is_string($subject) || $subject === '' || strlen($subject) > 255
                 || ! filter_var($email, FILTER_VALIDATE_EMAIL) || $verified !== true) {
                 return $failure('Google did not provide a verified account email.');
+            }
+
+            if ($admin) {
+                $reviewer = User::where('google_subject', $subject)->first();
+                if (! $reviewer?->is_admin || ! $reviewer->hasVerifiedEmail()) {
+                    return $failure('Administrator access is unavailable for this Google account.');
+                }
+                Auth::login($reviewer);
+                $request->session()->regenerate();
+                return redirect($intent['return']);
             }
 
             $gmail = str_ends_with($email, '@gmail.com');
@@ -66,7 +115,7 @@ class GoogleLoginController extends Controller
                 if ($account) {
                     // Workspace addresses can be reassigned. Require an authenticated link for those accounts.
                     if ($account->google_subject || ! $account->hasVerifiedEmail()
-                        || ($linking ? ! $account->is($request->user()) : ! $gmail)) {
+                        || ($linking ? ! $account->is($request->user()) : (! $gmail || $account->is_admin))) {
                         return null;
                     }
                 } elseif ($linking || ! $googleHostsEmail) {
@@ -91,7 +140,7 @@ class GoogleLoginController extends Controller
                     : 'Google sign-in could not be linked. Use your existing sign-in method and link Google in Settings.');
             }
             if ($linking) {
-                return redirect()->route('settings')->with('message', 'Google sign-in linked.');
+                return redirect()->route($destination)->with('message', 'Google sign-in linked.');
             }
 
             Auth::login($user);
