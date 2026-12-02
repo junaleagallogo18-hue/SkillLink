@@ -1,9 +1,12 @@
 import '../skilllink.css';
 import React, { useState, useRef } from 'react';
 import AiProviderSuggestion from './AiProviderSuggestion';
+import AiToolResult from './AiToolResult';
+import { AccentIcon, MobilePageHeader } from './MobileUi';
+import { FiCamera, FiUploadCloud } from 'react-icons/fi';
 
 
-const ProblemScanner = ({ onBack, onFindFixer, catalogCategories, onSelectCategory }) => {
+const ProblemScanner = ({ onBack, onFindFixer, catalogCategories, onSelectCategory, embedded = false }) => {
     const [imageFile, setImageFile] = useState(null);
     const [imagePreview, setImagePreview] = useState(null);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -94,88 +97,33 @@ const ProblemScanner = ({ onBack, onFindFixer, catalogCategories, onSelectCatego
         }
     };
 
-    return (
-        <div className="skilllink-ai animate-slide-up w-full flex-1 flex flex-col h-full">
-            <div className="sl-ai-panel w-full rounded-2xl border border-white/20 shadow-sm overflow-hidden flex flex-col relative">
-
-                {/* Header with Back Button */}
-                <div className="flex items-center p-4 border-b border-gray-200 gap-4">
-                    <button onClick={handleBack} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-[#172335] active:scale-95 transition-transform font-bold text-lg">
-                        ←
-                    </button>
-                    <div className="flex items-center gap-2 text-[#172335]">
-                        <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-sm">📸</div>
-                        <h2 className="font-bold text-base">AI Problem Scanner</h2>
-                    </div>
-                </div>
-
-                <div className="p-5 flex-1 flex flex-col gap-5">
-
-                    {/* INSTRUCTIONS AREA */}
-                    {!imagePreview && (
-                        <div className="sl-ai-card rounded-2xl p-4 border border-white/50 text-[#172335] shadow-sm">
-                            <h3 className="font-bold text-sm mb-3">How it works:</h3>
-                            <ul className="text-xs space-y-3 font-medium text-gray-700 m-0 pl-1">
-                                <li className="flex items-start gap-2">
-                                    <span className="text-[#0965e8] font-bold">1.</span>
-                                    Take a clear, well-lit photo of the broken item or issue.
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <span className="text-[#0965e8] font-bold">2.</span>
-                                    Get an initial assessment from the photo.
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <span className="text-[#0965e8] font-bold">3.</span>
-                                    Connect with local experts if you need a hand.
-                                </li>
-                            </ul>
-                        </div>
-                    )}
-
-                    {/* Image Uploader */}
-                    <div className="w-full aspect-[4/3] rounded-[20px] border-2 border-dashed border-gray-300 flex flex-col items-center justify-center bg-white/5 relative overflow-hidden active:bg-white/10 transition-colors" onClick={() => fileInputRef.current?.click()}>
-                        {imagePreview ? (
-                            <img src={imagePreview} alt="To analyze" className="w-full h-full object-cover" />
-                        ) : (
-                            <div className="text-center text-[#647084] p-4">
-                                <div className="text-3xl mb-2">📥</div>
-                                <p className="text-sm font-bold">Tap to upload or take a photo</p>
-                                <p className="text-xs mt-1">JPEG, PNG supported</p>
-                            </div>
-                        )}
-                        <input type="file" accept="image/jpeg,image/png" capture="environment" ref={fileInputRef} onChange={handleImageChange} className="hidden" />
-                    </div>
-
-                    {/* Action Button */}
-                    {imagePreview && !analysisSucceeded && (
-                        <button onClick={analyzeImage} disabled={isAnalyzing} className="sl-ai-primary w-full py-3.5 text-sm flex justify-center items-center gap-2">
-                            {isAnalyzing ? "✨ Analyzing with AI..." : analysisResult ? 'Retry scan' : "Scan Problem"}
-                        </button>
-                    )}
-
-                    {/* Result Output */}
-                    {analysisResult && (
-                        <div className="sl-ai-card rounded-2xl p-4 border border-white/50 text-[#172335]">
-                            <div className="flex items-center gap-2 mb-3">
-                                <span className="section-badge bg-[#c8a97a]/20 text-lg">🤖</span>
-                                <h3 className="font-bold text-sm">{analysisSucceeded ? 'Initial assessment' : 'Assessment unavailable'}</h3>
-                            </div>
-                            <div role={analysisSucceeded ? 'status' : 'alert'} className="text-xs leading-relaxed space-y-2 whitespace-pre-line font-medium text-gray-700">
-                                {analysisResult}
-                            </div>
-
-                            {analysisSucceeded && (catalogCategories ? <AiProviderSuggestion categories={catalogCategories} resultText={analysisResult} onSelectCategory={onSelectCategory} /> : <div className="mt-5 text-center border-t border-black/10 pt-4">
-                                <p className="text-xs text-gray-500 font-bold mb-3">Having a hard time fixing this?</p>
-                                <button onClick={onFindFixer} className="sl-ai-primary py-3 w-full text-xs">
-                                    Find a Local Repairer
-                                </button>
-                            </div>)}
-                        </div>
-                    )}
-                </div>
+    return <div className="skilllink-ai sl-tool" data-tone="teal">
+        {!embedded && <MobilePageHeader title="AI Problem Scanner" onBack={handleBack} />}
+        <section className="sl-tool-card" aria-busy={isAnalyzing}>
+            <div className="sl-tool-info" data-tone="teal">
+                <AccentIcon Icon={FiCamera} tone="teal" />
+                <div><h2>Photograph the issue</h2><p>Use a clear, well-lit photo. The assessment can help identify the type of service you may need.</p></div>
             </div>
-        </div>
-    );
+            <div className="sl-tool-upload">
+                {imagePreview && <img src={imagePreview} alt="Selected problem photo" />}
+                <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isAnalyzing}>
+                    <FiUploadCloud aria-hidden="true" />{imagePreview ? 'Replace photo' : 'Choose a photo'}
+                </button>
+                <p>JPEG or PNG, up to 5 MB</p>
+            </div>
+            <input type="file" accept="image/jpeg,image/png" capture="environment" ref={fileInputRef}
+                onChange={handleImageChange} className="hidden" aria-label="Problem photo" />
+            <button type="button" className="sl-tone-action sl-tool-action" onClick={analyzeImage} disabled={!imageFile || isAnalyzing}>
+                {isAnalyzing ? 'Analyzing photo…' : analysisResult && !analysisSucceeded ? 'Retry scan' : 'Scan Problem'}
+            </button>
+            {isAnalyzing && <p className="sl-tool-progress" role="status">Preparing the assessment…</p>}
+        </section>
+        <AiToolResult text={analysisResult} succeeded={analysisSucceeded} title="Photo assessment">
+            {analysisSucceeded && (catalogCategories
+                ? <AiProviderSuggestion categories={catalogCategories} resultText={analysisResult} onSelectCategory={onSelectCategory} />
+                : <button type="button" className="sl-tone-action sl-tool-action" onClick={onFindFixer}>Find providers</button>)}
+        </AiToolResult>
+    </div>;
 };
 
 export default ProblemScanner;

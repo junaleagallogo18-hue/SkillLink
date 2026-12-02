@@ -1,36 +1,29 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import {
-    FiBell, FiCalendar, FiCamera, FiCheckCircle, FiChevronDown, FiChevronLeft,
-    FiClipboard, FiClock, FiCoffee, FiCompass, FiGrid, FiMapPin, FiMessageCircle,
-    FiMonitor, FiSearch, FiSettings, FiStar, FiTool, FiUser,
+    FiCalendar, FiCamera, FiCheckCircle, FiChevronDown, FiChevronLeft,
+    FiClipboard, FiClock, FiCoffee, FiCompass, FiGrid, FiMapPin,
+    FiMonitor, FiSearch, FiStar, FiTool, FiUser,
 } from 'react-icons/fi';
 import UserAvatar from '../../Components/UserAvatar';
+import { BookingStatus, bookingTone } from '../../Components/MobileUi';
+import MessagingWorkspace from '../Chat/MessagingWorkspace';
 import ReviewModal from '../../Components/ReviewModal';
 import ProblemScanner from '../../Components/ProblemScanner';
 import ProjectPlanner from '../../Components/ProjectPlanner';
 import NotificationsView from './NotificationsView';
 import JobContextFields from './JobContextFields';
 import { groupCategories, searchCategories } from './catalog';
-import './DesktopDashboard.css';
+import { marketplacePhoto as asset, servicePhoto } from './marketplaceImages';
+import DesktopWorkspace from '../../Layouts/DesktopWorkspace';
 
 const groups = {
-    'Home & Construction': { icon: FiTool, photo: 'carpentry' },
-    'Repair & Technology': { icon: FiMonitor, photo: 'appliance-repair' },
-    'Food & Events': { icon: FiCoffee, photo: 'event-setup-food-service' },
-    'Personal Services': { icon: FiUser, photo: 'tailoring' },
+    'Home & Construction': { icon: FiTool },
+    'Repair & Technology': { icon: FiMonitor },
+    'Food & Events': { icon: FiCoffee },
+    'Personal Services': { icon: FiUser },
 };
-const photographedServices = new Set([
-    'plumbing', 'electrical', 'carpentry', 'masonry', 'painting', 'cleaning',
-    'aircon-services', 'appliance-repair', 'computer-services', 'automotive-services',
-    'cooking-food-preparation', 'baking-pastry', 'event-setup-food-service', 'bartending',
-    'tailoring', 'hair-beauty', 'wellness-massage', 'driving',
-]);
-const navigation = [
-    ['explore', 'Explore Services'], ['bookings', 'My Bookings'], ['messages', 'Messages'],
-];
 const views = new Set(['explore', 'discovery', 'bookings', 'messages', 'notifications', 'scanner', 'planner']);
-const asset = slug => '/marketplace/' + slug + '.webp';
 
 function readView() {
     const query = new URLSearchParams(window.location.search);
@@ -63,7 +56,7 @@ function EmptyState({ Icon, title, children, action }) {
 function Upcoming({ appointment, onExplore, onDetails }) {
     return appointment?.exists ? <article className="sl-market-appointment">
         <span className="sl-market-date"><strong>{appointment.day}</strong>{appointment.month}</span>
-        <div><h3>{appointment.type}</h3><p>{appointment.repairer} · {appointment.time}</p></div>
+        <div><BookingStatus status="confirmed" /><h3>{appointment.type}</h3><p>{appointment.repairer} · {appointment.time}</p></div>
         <button className="sl-market-secondary" type="button" onClick={() => onDetails(appointment.id)}>View details</button>
     </article> : <EmptyState Icon={FiCalendar} title="No upcoming booking"
         action={<button className="sl-market-secondary" type="button" onClick={onExplore}>Explore services</button>}>
@@ -105,10 +98,8 @@ export default function DesktopDashboard({
     const [search, setSearch] = useState('');
     const [pickedService, setPickedService] = useState(null);
     const [group, setGroup] = useState('');
-    const [accountOpen, setAccountOpen] = useState(false);
     const [reviewingJob, setReviewingJob] = useState(null);
     const [searchHint, setSearchHint] = useState('');
-    const dropdown = useRef(null);
     const heading = useRef(null);
     const grouped = useMemo(() => groupCategories(categories), [categories]);
     const currentGroup = grouped[group] ? group : Object.keys(grouped)[0];
@@ -129,24 +120,6 @@ export default function DesktopDashboard({
         return () => window.removeEventListener('popstate', restore);
     }, [categories, onSelectCategory]);
 
-    useEffect(() => {
-        if (!accountOpen) return;
-        const closeOutside = event => {
-            if (!dropdown.current?.contains(event.target)) setAccountOpen(false);
-        };
-        const closeWithEscape = event => {
-            if (event.key !== 'Escape') return;
-            setAccountOpen(false);
-            dropdown.current?.querySelector('button')?.focus();
-        };
-        document.addEventListener('pointerdown', closeOutside);
-        document.addEventListener('keydown', closeWithEscape);
-        return () => {
-            document.removeEventListener('pointerdown', closeOutside);
-            document.removeEventListener('keydown', closeWithEscape);
-        };
-    }, [accountOpen]);
-
     function navigate(next, category = null) {
         const url = new URL(window.location.href);
         url.searchParams.delete('tab');
@@ -161,7 +134,6 @@ export default function DesktopDashboard({
             setGroup(category.service_group);
         }
         setView(next);
-        setAccountOpen(false);
         window.scrollTo(0, 0);
         window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
     }
@@ -182,44 +154,10 @@ export default function DesktopDashboard({
 
     const explore = () => navigate('explore');
     const openDetails = id => router.visit('/bookings/' + id + '?from=desktop-bookings&mode=client');
-    const openChat = id => router.visit('/test-chat/' + id + '?from=desktop-messages&mode=client');
 
-    return <div className="sl-market">
-        <header className="sl-market-header">
-            <div className="sl-market-width sl-market-bar">
-                <button type="button" onClick={explore} className="sl-market-brand">
-                    <span aria-hidden="true">S</span>SkillLink
-                </button>
-                <nav aria-label="Customer navigation">
-                    {navigation.map(([key, label]) => {
-                        const active = view === key || (key === 'explore' && ['discovery', 'scanner', 'planner'].includes(view));
-                        return <button key={key} type="button" aria-current={active ? 'page' : undefined} onClick={() => navigate(key)}>
-                            {label}
-                        </button>;
-                    })}
-                </nav>
-                <div className="sl-market-header-actions">
-                    <button type="button" className="sl-market-bell" aria-label={'Notifications' + (unreadNotificationsCount ? ', ' + unreadNotificationsCount + ' unread' : '')}
-                        aria-current={view === 'notifications' ? 'page' : undefined} onClick={() => navigate('notifications')}>
-                        <FiBell aria-hidden="true" />
-                        {unreadNotificationsCount > 0 && <span aria-hidden="true">{unreadNotificationsCount}</span>}
-                    </button>
-                    <div className="sl-market-account" ref={dropdown}>
-                        <button type="button" className="sl-market-account-button" onClick={() => setAccountOpen(!accountOpen)}
-                            aria-label="Account options" aria-expanded={accountOpen} aria-controls="desktop-account-options">
-                            <span className="sl-market-avatar"><UserAvatar name={user.name} /></span><FiChevronDown aria-hidden="true" />
-                        </button>
-                        {accountOpen && <div id="desktop-account-options" className="sl-market-account-panel">
-                            <strong>{user.name}</strong>
-                            <Link href="/settings?section=client-profile&from=home"><FiSettings aria-hidden="true" />Settings</Link>
-                            <button type="button" onClick={onSwitchToWork}><FiTool aria-hidden="true" />{user.is_repairer ? 'Switch to provider' : 'Offer services'}</button>
-                            <button type="button" onClick={() => router.post('/logout')}>Sign out</button>
-                        </div>}
-                    </div>
-                </div>
-            </div>
-        </header>
-
+    return <DesktopWorkspace mode="client" user={user}
+        active={['discovery', 'scanner', 'planner'].includes(view) ? 'explore' : view}
+        count={unreadNotificationsCount} navigate={navigate} switchRole={onSwitchToWork}>
         <main className="sl-market-width sl-market-main">
             {view === 'explore' && <>
                 <section className="sl-market-hero" aria-labelledby="marketplace-heading">
@@ -259,7 +197,7 @@ export default function DesktopDashboard({
                     <div className="sl-market-grid" aria-label={currentGroup}>
                         {(grouped[currentGroup] || []).map(category => <button className="sl-market-service" type="button" key={category.slug}
                             onClick={() => navigate('discovery', category)}>
-                            <img src={asset(photographedServices.has(category.slug) ? category.slug : groups[currentGroup]?.photo ?? 'carpentry')}
+                            <img src={servicePhoto(category)}
                                 alt="" width="640" height="400" loading="lazy" />
                             <span>{category.name}</span>
                         </button>)}
@@ -269,13 +207,13 @@ export default function DesktopDashboard({
                 <section className="sl-market-section" aria-labelledby="assistance-heading">
                     <h2 id="assistance-heading">Not sure where to start?</h2>
                     <div className="sl-market-assistance">
-                        <article><span className="sl-market-icon"><FiCamera aria-hidden="true" /></span>
+                        <article data-tone="teal"><span className="sl-market-icon"><FiCamera aria-hidden="true" /></span>
                             <div><h3>Problem Scanner</h3><p>Upload a photo to get preliminary guidance and identify a service.</p>
-                                <button type="button" className="sl-market-secondary" onClick={() => navigate('scanner')}>Scan a Problem</button></div>
+                                <button type="button" className="sl-tone-action" onClick={() => navigate('scanner')}>Scan a Problem</button></div>
                         </article>
-                        <article><span className="sl-market-icon"><FiClipboard aria-hidden="true" /></span>
+                        <article data-tone="indigo"><span className="sl-market-icon"><FiClipboard aria-hidden="true" /></span>
                             <div><h3>Project Planner</h3><p>Describe your project to get a starting plan and suggested services.</p>
-                                <button type="button" className="sl-market-secondary" onClick={() => navigate('planner')}>Plan a Project</button></div>
+                                <button type="button" className="sl-tone-action" onClick={() => navigate('planner')}>Plan a Project</button></div>
                         </article>
                     </div>
                 </section>
@@ -293,6 +231,7 @@ export default function DesktopDashboard({
                 <h1 className="sl-market-title" tabIndex={-1} ref={heading}>Provider Discovery</h1>
                 <div className="sl-market-discovery">
                     <aside className="sl-market-filters" aria-label="Provider filters">
+                        <h2>Provider filters</h2>
                         <label className="sl-market-field"><span>Service</span><span className="sl-market-input">
                             <select value={selectedCategory?.slug ?? ''} onChange={event => {
                                 const category = categories.find(item => item.slug === event.target.value);
@@ -321,40 +260,39 @@ export default function DesktopDashboard({
                 </div>
             </>}
 
-            {view === 'bookings' && <div className="sl-market-secondary-view">
+            {view === 'bookings' && <div>
                 <h1 className="sl-market-title" tabIndex={-1} ref={heading}>My Bookings</h1>
-                <section><h2>Upcoming booking</h2><Upcoming appointment={appointment} onExplore={explore} onDetails={openDetails} /></section>
-                {completionJobs.length > 0 && <section><h2>Work updates</h2>
-                    {completionJobs.map(job => <article className="sl-market-row" key={job.id}>
-                        <div><h3>{job.service_type}</h3><p>{job.status === 'completion_disputed' ? 'Issue reported' : 'Work needs your confirmation'}</p>
-                            {job.completion_issue_reason && <p>{job.completion_issue_reason}</p>}</div>
-                        <button type="button" className="sl-market-secondary" onClick={() => openDetails(job.id)}>View completion details</button>
-                    </article>)}
-                </section>}
-                <section><div className="sl-market-section-heading"><h2>Booking history</h2>
-                    {pendingReviewsCount > 0 && <span>{pendingReviewsCount} awaiting review</span>}
+                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                    <div className="min-w-0 space-y-5">
+                        <section><h2>Upcoming booking</h2><Upcoming appointment={appointment} onExplore={explore} onDetails={openDetails} /></section>
+                        {completionJobs.length > 0 && <section className="sl-section-divider"><h2>Work updates</h2>
+                            {completionJobs.map(job => <article className="sl-market-row sl-semantic-card" data-tone={bookingTone(job.status)} key={job.id}>
+                                <div><BookingStatus status={job.status} /><h3>{job.service_type}</h3>
+                                    {job.completion_issue_reason && <p>{job.completion_issue_reason}</p>}</div>
+                                <button type="button" className="sl-market-secondary" onClick={() => openDetails(job.id)}>View completion details</button>
+                            </article>)}
+                        </section>}
+                    </div>
+                    <section className="min-w-0 border-[var(--sl-border)] lg:border-l lg:pl-6"><div className="sl-market-section-heading"><h2>Booking history</h2>
+                        {pendingReviewsCount > 0 && <span>{pendingReviewsCount} awaiting review</span>}
+                    </div>
+                        {!history.length && <EmptyState Icon={FiClock} title="No completed bookings">Your completed bookings and reviews will appear here.</EmptyState>}
+                        {history.map(job => <article className="sl-market-row sl-semantic-card" data-tone={bookingTone(job.status)} key={job.id}>
+                            <div><BookingStatus status={job.status} /><h3>{job.service_type}</h3><p>{job.repairer_profile?.business_name || 'Service provider'} · {new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }).format(new Date(job.scheduled_at))}</p>
+                                {job.review && <p><FiStar aria-hidden="true" /> Your rating {job.review.rating}/5</p>}</div>
+                            <div className="sl-market-row-actions">
+                                <button type="button" className="sl-market-secondary" onClick={() => openDetails(job.id)}>View details</button>
+                                {job.client_accepted_at && !job.review && <button type="button" className="sl-market-secondary" onClick={() => setReviewingJob(job)}>Leave a review</button>}
+                            </div>
+                        </article>)}
+                    </section>
                 </div>
-                    {!history.length && <EmptyState Icon={FiClock} title="No completed bookings">Your completed bookings and reviews will appear here.</EmptyState>}
-                    {history.map(job => <article className="sl-market-row" key={job.id}>
-                        <div><h3>{job.service_type}</h3><p>{job.repairer_profile?.business_name || 'Service provider'} · {new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }).format(new Date(job.scheduled_at))}</p>
-                            {job.review && <p><FiStar aria-hidden="true" /> Your rating {job.review.rating}/5</p>}</div>
-                        <div className="sl-market-row-actions">
-                            <button type="button" className="sl-market-secondary" onClick={() => openDetails(job.id)}>View details</button>
-                            {job.client_accepted_at && !job.review && <button type="button" className="sl-market-secondary" onClick={() => setReviewingJob(job)}>Leave a review</button>}
-                        </div>
-                    </article>)}
-                </section>
             </div>}
 
-            {view === 'messages' && <div className="sl-market-secondary-view">
+            {view === 'messages' && <div>
                 <h1 className="sl-market-title" tabIndex={-1} ref={heading}>Messages</h1>
-                {!conversations.length && <EmptyState Icon={FiMessageCircle} title="No messages yet">Your booking conversations will appear here.</EmptyState>}
-                {conversations.map(chat => <button className="sl-market-row sl-market-message" type="button" key={chat.id} onClick={() => openChat(chat.booking_id)}>
-                    <span className="sl-market-provider-avatar"><UserAvatar name={chat.other_user_name} /></span>
-                    <span><strong>{chat.other_user_name}</strong><small>{chat.service_type} · Booking #{chat.booking_id}</small>
-                        <span>{chat.last_message_content || 'No messages yet'}</span></span>
-                    {chat.last_message_time && <time dateTime={chat.last_message_at}>{chat.last_message_time}</time>}
-                </button>)}
+                <MessagingWorkspace conversations={conversations} currentUser={user}
+                    detailsHref={id => `/bookings/${id}?from=desktop-messages&mode=client`} />
             </div>}
 
             {view === 'notifications' && <div className="sl-market-secondary-view">
@@ -369,5 +307,5 @@ export default function DesktopDashboard({
             </div>}
         </main>
         {reviewingJob && <ReviewModal booking={reviewingJob} onClose={() => setReviewingJob(null)} />}
-    </div>;
+    </DesktopWorkspace>;
 }

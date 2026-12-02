@@ -192,10 +192,35 @@ class NotificationCenterTest extends TestCase
             $this->actingAs($other)->post("/notifications/{$notice->id}/open")->assertForbidden();
             $this->assertNull($notice->fresh()->read_at);
             $mode = $recipient->user_id === $client->user_id ? 'client' : 'provider';
+            $destination = ['id' => $booking->id, 'from' => 'notifications', 'mode' => $mode];
+            if (in_array($type, ['payment_declared', 'payment_confirmed'], true)) $destination['focus'] = 'payment';
             $this->actingAs($recipient)->post("/notifications/{$notice->id}/open", ['mode' => $mode])
-                ->assertRedirect(route('bookings.show', ['id' => $booking->id, 'from' => 'notifications', 'mode' => $mode]));
+                ->assertRedirect(route('bookings.show', $destination));
+            $this->post("/notifications/{$notice->id}/open")
+                ->assertRedirect(route('bookings.show', $destination));
             $this->assertNotNull($notice->fresh()->read_at);
         }
         $this->actingAs($client)->get('/app')->assertInertia(fn (Assert $page) => $page->where('notifications.0.job_description', null)->etc());
+    }
+
+    public function test_dual_role_customer_notification_defaults_to_the_booking_role_and_preserves_explicit_mode(): void
+    {
+        [$client, , , $profile, $start] = $this->people();
+        $client->repairerProfile()->create(['business_name' => 'Customer also offers services']);
+        $booking = Booking::create([
+            'customer_id' => $client->user_id, 'repairer_profile_id' => $profile->id,
+            'service_type' => 'Plumbing', 'scheduled_at' => $start, 'status' => 'confirmed',
+        ]);
+        $notice = UserNotification::create([
+            'user_id' => $client->user_id, 'booking_id' => $booking->id,
+            'type' => 'booking_approved', 'event_key' => 'test:dual-role',
+        ]);
+        $url = "/notifications/{$notice->id}/open";
+        $destination = ['id' => $booking->id, 'from' => 'notifications'];
+
+        $this->actingAs($client)->post($url)->assertRedirect(route('bookings.show', $destination + ['mode' => 'client']));
+        $this->post($url, ['mode' => 'provider'])->assertRedirect(route('bookings.show', $destination + ['mode' => 'provider']));
+        $this->get(route('bookings.show', $destination + ['mode' => 'provider']))
+            ->assertInertia(fn (Assert $page) => $page->where('participantRole', 'client'));
     }
 }

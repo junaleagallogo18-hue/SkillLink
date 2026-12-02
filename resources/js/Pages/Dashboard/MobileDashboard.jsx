@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { router } from '@inertiajs/react';
-import { FiArrowLeft, FiArrowRight, FiBell, FiBriefcase, FiCamera, FiCheckCircle, FiChevronRight, FiClock, FiGrid, FiHome, FiLogOut, FiMapPin, FiMessageCircle, FiSearch, FiSettings, FiStar, FiTool, FiUser, FiX } from 'react-icons/fi';
+import { FiArrowRight, FiBell, FiBriefcase, FiCamera, FiCheckCircle, FiChevronRight, FiClipboard, FiClock, FiHome, FiLogOut, FiMapPin, FiMessageCircle, FiSearch, FiSettings, FiStar, FiTool, FiUser, FiX } from 'react-icons/fi';
 import ReviewModal from '../../Components/ReviewModal';
+import SkillLinkLogo from '../../Components/SkillLinkLogo';
 import ProblemScanner from '../../Components/ProblemScanner';
 import ProjectPlanner from '../../Components/ProjectPlanner';
 import styles from './MobileDashboard.module.css';
-import { groupIcons, categoryIcons } from './ServiceCatalog';
+import { groupIcons } from './ServiceCatalog';
+import { marketplacePhoto, servicePhoto } from './marketplaceImages';
+import { AccentIcon, BookingStatus, bookingTone, Conversations, MobilePageHeader, MobileShortcut } from '../../Components/MobileUi';
 import { filterProvidersBySearch, groupCategories, searchCategories } from './catalog';
 import { aiServiceDestination } from './aiCategory';
 import useMobileTab from './useMobileTab';
@@ -21,25 +24,27 @@ function EmptyState({ icon: Icon, title, children, action }) {
     </div>;
 }
 
-function ProviderCard({ provider, onSelect }) {
+function ProviderCard({ provider, onSelect, pilotAreas }) {
     const profile = provider.repairer_profile;
     const name = profile?.business_name || provider.name || 'Service provider';
-    const address = profile?.location?.address;
-    const rating = Number(profile?.rating);
+    const areas = (profile?.service_areas || []).map(area => pilotAreas[area]).filter(Boolean);
+    const reviews = provider.review_summary;
+    const rating = Number(reviews?.average ?? profile?.rating);
     return <article className={styles.provider}>
         <div className={styles.providerTop}>
             <span className={styles.avatar} aria-hidden="true">{initials(name)}</span>
             <div className={styles.providerIdentity}>
                 <h3>{name}</h3>
-                <p><FiMapPin aria-hidden="true" />{address || 'Location not provided'}</p>
+                <p><FiMapPin aria-hidden="true" />{areas.join(', ') || 'Service area not selected'}</p>
             </div>
         </div>
         {!!profile?.skills?.length && <div className={styles.skills}>
             {profile.skills.slice(0, 3).map(skill => <span key={skill.id}>{skill.name}</span>)}
         </div>}
         {provider.suggestion && <p className={styles.suggestionReason}>Service match · {provider.suggestion.distance_km === null ? 'Distance unavailable' : `about ${provider.suggestion.distance_km} km straight-line`} · {provider.suggestion.availability === 'not_checked' ? 'Availability not assessed' : provider.suggestion.availability === 'available' ? 'Available at selected time' : 'Unavailable at selected time'}</p>}
+        {provider.qualification_reviewed && <p className={styles.qualification}><FiCheckCircle aria-hidden="true" />Qualification reviewed</p>}
         <div className={styles.providerFooter}>
-            {rating > 0 ? <span className={styles.rating}><FiStar aria-hidden="true" />{rating.toFixed(1)}<span>Rating</span></span> : <span className={styles.muted}>No ratings yet</span>}
+            {rating > 0 ? <span className={styles.rating}><FiStar aria-hidden="true" />{rating.toFixed(1)}<span>{reviews?.count ? reviews.count + (reviews.count === 1 ? " review" : " reviews") : "Rating"}</span></span> : <span className={styles.muted}>No reviews yet</span>}
             <button type="button" className={styles.primary} onClick={() => onSelect(provider)} aria-label={`View ${name}`}>View provider <FiArrowRight aria-hidden="true" /></button>
         </div>
     </article>;
@@ -65,10 +70,12 @@ const MobileDashboard = ({
 
     useEffect(() => {
         const restoreServiceStep = event => {
-            const step = event.state?.skilllinkServiceStep;
+            if (window.matchMedia('(min-width: 768px)').matches) return;
+            const step = (event ? event.state : window.history.state)?.skilllinkServiceStep;
             setActiveGroup(step?.group || null);
             onSelectCategory(step?.categorySlug ? categories.find(category => category.slug === step.categorySlug) || null : null);
         };
+        restoreServiceStep();
         window.addEventListener('popstate', restoreServiceStep);
         return () => window.removeEventListener('popstate', restoreServiceStep);
     }, [categories, onSelectCategory]);
@@ -84,15 +91,12 @@ const MobileDashboard = ({
         setBookingsView(view);
     };
 
-    const recordServiceStep = (group, category = null) => {
-        window.history.pushState({ ...window.history.state, skilllinkMobileNavigation: true, skilllinkServiceStep: { group, categorySlug: category?.slug || null } }, '', window.location.href);
-    };
     const selectServiceCategory = category => {
+        setActiveGroup(category.service_group);
         onSelectCategory(category);
-        recordServiceStep(activeGroup, category);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setActiveTab('services', { skilllinkServiceStep: { group: category.service_group, categorySlug: category.slug } });
+        window.scrollTo(0, 0);
     };
-
 
     const handleLogout = () => router.post('/logout');
     const handleOpenChat = (bookingId) => router.visit(`/test-chat/${bookingId}`);
@@ -135,21 +139,9 @@ const MobileDashboard = ({
         setSearch('');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    const openGroup = group => {
-        setActiveGroup(group);
-        onSelectCategory(null);
-        setActiveTab('services');
-        recordServiceStep(group);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
     const openAiProviders = category => {
         const destination = aiServiceDestination(categories, category);
-        if (!destination) return;
-        setActiveGroup(destination.group);
-        onSelectCategory(destination.category);
-        setActiveTab(destination.tab);
-        recordServiceStep(destination.group, destination.category);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (destination) selectServiceCategory(destination.category);
     };
     const openProvider = (provider, origin = 'services') => {
         setSelectedProvider(provider);
@@ -166,7 +158,7 @@ const MobileDashboard = ({
         setSearch('');
         setSearchOpen(false);
         if (window.history.state?.skilllinkSearch) window.history.back();
-        homeSearchRef.current?.blur();
+        homeSearchRef.current?.focus();
     };
     const finishSearch = () => {
         setSearchOpen(false);
@@ -177,77 +169,85 @@ const MobileDashboard = ({
         }
     };
     const backFromServices = () => {
-        if (window.history.state?.skilllinkServiceStep) { window.history.back(); return; }
-        if (selectedCategory) onSelectCategory(null);
-        else if (activeGroup) setActiveGroup(null);
+        if (window.history.state?.skilllinkServiceStep) backTo('home');
+        else if (selectedCategory) onSelectCategory(null);
         else goHome();
     };
     const groups = groupCategories(categories);
+    const currentGroup = groups[activeGroup] ? activeGroup : Object.keys(groups)[0];
+    const catalog = <section aria-labelledby="mobile-catalog-heading" className={styles.photoCatalog}>
+        <h2 id="mobile-catalog-heading">Explore Services</h2>
+        <div className={styles.photoTabs} aria-label="Service groups">
+            {Object.keys(groups).map(group => {
+                const Icon = groupIcons[group] || FiTool;
+                return <button key={group} type="button" aria-pressed={currentGroup === group} onClick={() => setActiveGroup(group)}>
+                    <Icon aria-hidden="true" />{group}
+                </button>;
+            })}
+        </div>
+        <div className={styles.photoGrid}>
+            {(groups[currentGroup] || []).map(category => <button key={category.slug} type="button" onClick={() => selectServiceCategory(category)}>
+                <img src={servicePhoto(category)} alt="" loading="lazy" width="640" height="400" />
+                <strong>{category.name}</strong>
+            </button>)}
+        </div>
+    </section>;
     const searchMatches = searchCategories(categories, search);
     const searchProviders = filterProvidersBySearch(allRepairers, categories, search);
-    const tabTitle = { ai: 'Ask AI for Help', upcoming: 'Upcoming Booking', chats: 'Messages', bookings: 'Bookings', notifications: 'Notifications', settings: 'Settings', scanner: 'Problem scanner', planner: 'Project planner' };
+    const tabTitle = { ai: 'Ask AI for Help', upcoming: 'Upcoming Booking', chats: 'Messages', bookings: 'My Bookings', notifications: 'Notifications', settings: 'Settings', scanner: 'Problem Scanner', planner: 'Project Planner' };
 
-    return <div className={styles.dashboard}>
-        <header className={styles.header}>
-            {activeTab === 'settings' || activeTab === 'notifications' ? <h1 className={styles.mainTabTitle}>{activeTab === 'settings' ? 'Settings' : 'Notifications'}</h1> : <div className={styles.brand} aria-label="SkillLink"><span className={styles.brandIcon} aria-hidden="true">S</span></div>}
-            {activeTab === 'home' && <div className={styles.headerActions}><span className={styles.headerGreeting}>Hello, {user?.name?.trim().split(/\s+/)[0] || 'there'}</span><button type="button" className={styles.profileButton} onClick={() => router.visit('/settings?section=client-profile&from=home')} aria-label="Open profile">{initials(user?.name)}</button></div>}
-        </header>
+    return <div className={`${styles.dashboard} sl-auth-surface`}>
+        {['home', 'settings', 'notifications'].includes(activeTab) && <header className={styles.header}>
+            {activeTab === 'settings' || activeTab === 'notifications' ? <h1 className={styles.mainTabTitle}>{activeTab === 'settings' ? 'Settings' : 'Notifications'}</h1> : <SkillLinkLogo className="w-32" />}
+            {activeTab === 'home' && <div className={styles.headerActions}><button type="button" className={styles.profileButton} onClick={() => router.visit('/settings?section=client-profile&from=home')} aria-label="Open profile">{initials(user?.name)}</button></div>}
+        </header>}
 
         <main className={styles.main}>
             {activeTab === 'home' ? <>
-                <section className={styles.welcome} aria-label="Find a service">
-                    <h1>Find the right help for today.</h1>
-                    <div className={styles.search}><FiSearch aria-hidden="true" /><input ref={homeSearchRef} type="search" aria-label="Search for a service or skill" placeholder="Search for a service or skill." value={search} onFocus={openSearch} onChange={event => { setSearch(event.target.value); openSearch(); }} /></div>
+                <section className={styles.photoHero} aria-label="Find a service">
+                    <img src={marketplacePhoto('hero')} alt="" fetchPriority="high" />
+                    <div><p>Hi, {user?.name?.trim().split(/\s+/)[0] || 'there'}</p><h1>Find the right help<br />for today.</h1></div>
                 </section>
-
-                <section className={styles.section} aria-label="Quick actions"><div className={styles.homeActions}>
-                    <button type="button" className={styles.homeAction} onClick={findProviders}><span><FiGrid aria-hidden="true" /></span><strong>Explore Services</strong><small>Browse service groups</small><FiArrowRight aria-hidden="true" /></button>
-                    <button type="button" className={styles.homeAction} onClick={() => setActiveTab('ai')}><span><FiTool aria-hidden="true" /></span><strong>Ask AI for Help</strong><small>Scan or plan a project</small><FiArrowRight aria-hidden="true" /></button>
-                    <button type="button" className={styles.homeAction} onClick={() => { setBookingsView('upcoming'); setActiveTab('bookings'); }}><span><FiClock aria-hidden="true" /></span><strong>Upcoming Booking</strong>{appointment?.exists ? <small>{appointment.type}{appointment.repairer ? ` · ${appointment.repairer}` : ''}<br />{appointment.day} {appointment.month} · {appointment.time}</small> : <small>See your next booking</small>}<FiArrowRight aria-hidden="true" /></button>
-                    <button type="button" className={styles.homeAction} onClick={() => setActiveTab('chats')}><span><FiMessageCircle aria-hidden="true" /></span><strong>Messages</strong><small>Open conversations</small><FiArrowRight aria-hidden="true" /></button>
-                </div></section>
-                <section className={styles.aiPromos} aria-label="AI assistance">
-                    <article className={`${styles.aiPromo} ${styles.plannerPromo}`}><span><FiTool aria-hidden="true" /></span><h2>Planning a project?</h2><p>Describe your project, get a simple plan, and find providers who may help.</p><button type="button" onClick={() => setActiveTab('planner')}>Try AI Project Planner <FiArrowRight aria-hidden="true" /></button></article>
-                    <article className={`${styles.aiPromo} ${styles.scannerPromo}`}><span><FiCamera aria-hidden="true" /></span><h2>Not sure what’s wrong?</h2><p>Photograph a problem for an initial assessment and find a relevant provider.</p><button type="button" onClick={() => setActiveTab('scanner')}>Scan a Problem <FiArrowRight aria-hidden="true" /></button></article>
+                <button ref={homeSearchRef} type="button" className={styles.homeSearch} aria-haspopup="dialog" aria-expanded={searchOpen} onClick={openSearch}>
+                    <FiSearch aria-hidden="true" /><span>Search services or providers</span>
+                </button>
+                {catalog}
+                <section className={styles.homeShortcuts} aria-labelledby="mobile-shortcuts-heading">
+                    <h2 id="mobile-shortcuts-heading">Your activity and tools</h2>
+                    <MobileShortcut Icon={FiClock} tone="blue" title="Upcoming Booking"
+                        detail={appointment?.exists ? appointment.type + ' · ' + appointment.day + ' ' + appointment.month + ' · ' + appointment.time : 'No confirmed booking yet'}
+                        onClick={() => { setBookingsView('upcoming'); setActiveTab('bookings'); }} />
+                    <MobileShortcut Icon={FiMessageCircle} tone="purple" title="Messages" detail="Open booking conversations" onClick={() => setActiveTab('chats')} />
+                    <MobileShortcut Icon={FiCamera} tone="teal" title="Problem Scanner" detail="Start with a photo" onClick={() => setActiveTab('scanner')} />
+                    <MobileShortcut Icon={FiClipboard} tone="indigo" title="Project Planner" detail="Describe the work you have in mind" onClick={() => setActiveTab('planner')} />
                 </section>
             </> : activeTab === 'services' ? <>
-                <div className={styles.pageHeading}><button type="button" className={styles.iconButton} onClick={backFromServices} aria-label={selectedCategory ? 'Back to categories' : activeGroup ? 'Back to service groups' : 'Back to Home'}><FiArrowLeft aria-hidden="true" /></button><div><p className={styles.eyebrow}>Services</p><h1>{selectedCategory?.name || activeGroup || 'All services'}</h1></div></div>
+                <div className={styles.pageHeading}><MobilePageHeader title={selectedCategory?.name || 'Explore Services'} onBack={backFromServices} /></div>
                 <div className={styles.tabContent}>
-                    {!activeGroup && <div className={styles.groupGrid}>
-                        {Object.entries(groups).map(([name, items]) => {
-                            const Icon = groupIcons[name] || FiTool;
-                            return <button type="button" key={name} className={styles.groupTile} onClick={() => openGroup(name)}><span className={styles.groupIllustration}><Icon aria-hidden="true" /></span><strong>{name}</strong><small>{items.length} services <FiArrowRight aria-hidden="true" /></small></button>;
-                        })}
-                    </div>}
-                    {activeGroup && !selectedCategory && <div className={styles.serviceGrid}>
-                        {(groups[activeGroup] || []).map(category => {
-                            const Icon = categoryIcons[category.slug] || FiTool;
-                            return <button type="button" key={category.slug} className={styles.serviceTile} onClick={() => selectServiceCategory(category)}><span><Icon aria-hidden="true" /></span><strong>{category.name}</strong>{category.description && <small>{category.description}</small>}<FiArrowRight aria-hidden="true" className={styles.serviceArrow} /></button>;
-                        })}
-                    </div>}
+                    {!selectedCategory && catalog}
                     {selectedCategory && <section aria-label={`${selectedCategory.name} providers`}>
-                        <JobContextFields value={jobContext} onChange={onJobContextChange} pilotAreas={pilotAreas} accountLocation={user?.location} />
+                        <JobContextFields resetPinOnAreaChange value={jobContext} onChange={onJobContextChange} pilotAreas={pilotAreas} accountLocation={user?.location} />
                         <h2 className={styles.providersHeading} style={{ marginTop: 18 }}>Suggested providers for {selectedCategory.name}</h2>
                         {jobContext.area && <p className={styles.resultCount}>{repairers.length} providers found in {pilotAreas[jobContext.area]}</p>}
-                        {!jobContext.area ? <p className={styles.searchHint}>Choose the job area to see providers who serve it.</p> : suggestionsLoading ? <p role="status" className={styles.searchHint}>Loading suggested providers…</p> : suggestionsError ? <p role="alert" className={styles.searchHint}>{suggestionsError}</p> : repairers.length ? <div className={styles.stack}>{repairers.map(provider => <ProviderCard key={provider.user_id || provider.id} provider={provider} onSelect={openProvider} />)}</div> : <EmptyState icon={FiSearch} title="No providers found" action={<button type="button" className={styles.primary} onClick={findProviders}>Explore Services</button>}>No providers offer this service in the chosen area yet.</EmptyState>}
+                        {!jobContext.area ? <p className={styles.searchHint}>Choose the job area to see providers who serve it.</p> : suggestionsLoading ? <p role="status" className={styles.searchHint}>Loading suggested providers…</p> : suggestionsError ? <p role="alert" className={styles.searchHint}>{suggestionsError}</p> : repairers.length ? <div className={styles.stack}>{repairers.map(provider => <ProviderCard pilotAreas={pilotAreas} key={provider.user_id || provider.id} provider={provider} onSelect={openProvider} />)}</div> : <EmptyState icon={FiSearch} title="No providers found" action={<button type="button" className={styles.primary} onClick={findProviders}>Explore Services</button>}>No providers offer this service in the chosen area yet.</EmptyState>}
                     </section>}
                 </div>
             </> : activeTab === 'provider' && selectedProvider ? <>
-                <div className={styles.pageHeading}><button type="button" className={styles.iconButton} onClick={() => backTo(providerReturn)} aria-label="Back to providers"><FiArrowLeft aria-hidden="true" /></button><h1>Provider details</h1></div>
+                <div className={styles.pageHeading}><MobilePageHeader title="Provider details" onBack={() => backTo(providerReturn)} /></div>
                 <div className={styles.tabContent}>
                     <section className={styles.providerDetail}>
                         <span className={styles.detailAvatar} aria-hidden="true">{initials(selectedProvider.repairer_profile?.business_name || selectedProvider.name)}</span>
                         <h2>{selectedProvider.repairer_profile?.business_name || selectedProvider.name}</h2>
                         {selectedProvider.repairer_profile?.bio && <p>{selectedProvider.repairer_profile.bio}</p>}
                         {!!selectedProvider.repairer_profile?.skills?.length && <><h3>Services offered</h3><div className={styles.skills}>{selectedProvider.repairer_profile.skills.map(skill => <span key={skill.id}>{skill.name}</span>)}</div></>}
-                        <h3>Saved service location</h3>
+                        <h3>Service areas</h3>
                         <p><FiMapPin aria-hidden="true" /> {(selectedProvider.repairer_profile?.service_areas || []).map(area => pilotAreas[area]).filter(Boolean).join(', ') || 'Service area not selected'}</p>
-                        <p className={styles.locationNote}>Map shows the provider's saved service location, not live tracking.</p>
+
                     </section>
                     <button type="button" className={styles.detailBooking} onClick={() => onRepairerSelect(selectedProvider)}>Request booking <FiArrowRight aria-hidden="true" /></button>
                 </div>
             </> : <>
-                {activeTab !== 'settings' && activeTab !== 'notifications' && <div className={styles.pageHeading}><button type="button" className={styles.iconButton} onClick={() => backTo(activeTab === 'scanner' || activeTab === 'planner' ? 'ai' : 'home')} aria-label="Back"><FiArrowLeft aria-hidden="true" /></button><h1>{tabTitle[activeTab]}</h1></div>}
+                {activeTab !== 'settings' && activeTab !== 'notifications' && <MobilePageHeader title={tabTitle[activeTab]} onBack={() => backTo('home')} />}
                 <div className={styles.tabContent}>
                     {activeTab === 'bookings' && <div className={styles.bookingTabs}><button type="button" aria-current={bookingsView === 'upcoming' ? 'page' : undefined} onClick={() => openBookingsView('upcoming')}>Upcoming</button><button type="button" aria-current={bookingsView === 'history' ? 'page' : undefined} onClick={() => openBookingsView('history')}>History</button></div>}
                     {activeTab === 'ai' && <div className={styles.actionChoices}>
@@ -256,37 +256,34 @@ const MobileDashboard = ({
                     </div>}
                     {activeTab === 'notifications' && <NotificationsView notifications={notifications} onOpen={onOpenNotification} />}
                     {activeTab === 'bookings' && bookingsView === 'upcoming' && (appointment?.exists ? <section className={styles.historyCard}>
-                        <div className={styles.historyMeta}><span><FiClock aria-hidden="true" />Upcoming booking</span></div>
+                        <div className={styles.historyMeta}><BookingStatus status="confirmed" /></div>
                         <h2>{appointment.type}{appointment.repairer ? ` · ${appointment.repairer}` : ''}</h2><p>{appointment.day} {appointment.month} · {appointment.time}</p>
                         <div className={styles.bookingActions}><button type="button" className={styles.primary} onClick={() => router.visit(`/bookings/${appointment.id}`)}>View booking details</button>
                         <button type="button" className={styles.textButton} onClick={() => handleOpenChat(appointment.id)}>Open conversation</button></div>
                     </section> : <EmptyState icon={FiClock} title="No upcoming bookings" action={<button type="button" className={styles.primary} onClick={findProviders}>Explore Services</button>}>Find a service when you need one.</EmptyState>)}
-                    {activeTab === 'chats' && <>
-                        {conversations.length === 0 ? <EmptyState icon={FiMessageCircle} title="No messages yet" action={<button type="button" className={styles.primary} onClick={() => setActiveTab('home')}>Find a provider</button>}>Your booking conversations will appear here.</EmptyState> : <div className={styles.stack}>{conversations.map(chat => <button type="button" key={chat.id} className={styles.chat} onClick={() => handleOpenChat(chat.booking_id)}>
-                            <span className={styles.avatar} aria-hidden="true">{initials(chat.other_user_name)}</span><span className={styles.chatText}><strong>{chat.other_user_name}</strong><small>Job #{chat.booking_id} · {chat.service_type || 'Repair'}</small><span>{chat.last_message_content ?? 'No messages yet'}</span>{chat.last_message_time && <small>{chat.last_message_time}</small>}</span><FiChevronRight aria-hidden="true" />
-                        </button>)}</div>}
-                    </>}
+                    {activeTab === 'chats' && <Conversations conversations={conversations} onOpen={handleOpenChat} />}
                     {activeTab === 'bookings' && bookingsView === 'history' && <div className={styles.stack}>
-                        {completionJobs.map(job => <article className={styles.historyCard} key={job.id}>
-                            <div className={styles.historyMeta}><span>{job.status === 'completion_disputed' ? 'Issue reported' : 'Confirm work'}</span></div>
+                        {completionJobs.map(job => <article className={`${styles.historyCard} sl-semantic-card`} data-tone={bookingTone(job.status)} key={job.id}>
+                            <div className={styles.historyMeta}><BookingStatus status={job.status} /></div>
                             <h2>{job.service_type}</h2>{job.completion_issue_reason && <p>{job.completion_issue_reason}</p>}
                             <button type="button" className={styles.primary} onClick={() => router.visit(`/bookings/${job.id}`)}>View completion details</button>
                         </article>)}
                         {history.length === 0 && completionJobs.length === 0 && <EmptyState icon={FiClock} title="No completed jobs yet">Your completed services and reviews will appear here.</EmptyState>}
-                        {history.map(job => <article className={styles.historyCard} key={job.id}>
-                        <div className={styles.historyMeta}><span><FiCheckCircle aria-hidden="true" />{job.status}</span><time>{new Date(job.scheduled_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time></div>
+                        {history.map(job => <article className={`${styles.historyCard} sl-semantic-card`} data-tone={bookingTone(job.status)} key={job.id}>
+                        <div className={styles.historyMeta}><BookingStatus status={job.status} /><time>{new Date(job.scheduled_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time></div>
                         <h2>{job.service_type}</h2><p>{job.problem_description}</p>
                         <button type="button" className={styles.textButton} onClick={() => router.visit(`/bookings/${job.id}`)}>Work & payment details</button>
                         {job.client_accepted_at && (!job.review ? <button type="button" className={styles.primary} onClick={() => setReviewingJob(job)}><FiStar aria-hidden="true" />Leave a review</button> : <p className={styles.rating}><FiStar aria-hidden="true" />Your rating: {job.review.rating}</p>)}
                     </article>)}
                     </div>}
-                    {activeTab === 'settings' && <div className={styles.settingsRows}>
-                        <button type="button" onClick={() => router.visit('/settings?section=client-profile')}><span className={styles.settingsIcon}><FiUser aria-hidden="true" /></span><span className={styles.settingsLabel}><strong>Profile</strong><small>Edit your account information</small></span><FiChevronRight aria-hidden="true" /></button>
-                        <button type="button" onClick={onSwitchToWork}><span className={styles.settingsIcon}><FiBriefcase aria-hidden="true" /></span><span className={styles.settingsLabel}><strong>{user?.is_repairer ? 'Switch to Provider' : 'Offer Services'}</strong><small>{user?.is_repairer ? 'Open your provider workspace' : 'Set up a provider profile'}</small></span><FiChevronRight aria-hidden="true" /></button>
-                        <button type="button" onClick={handleLogout}><span className={styles.settingsIcon}><FiLogOut aria-hidden="true" /></span><span className={styles.settingsLabel}><strong>Log Out</strong><small>End this session</small></span><FiChevronRight aria-hidden="true" /></button>
+                    {activeTab === 'settings' && <div className={`${styles.settingsRows} sl-surface-card`}>
+                        <button type="button" onClick={() => router.visit('/settings?section=client-profile')}><AccentIcon Icon={FiUser} tone="blue" /><span className={styles.settingsLabel}><strong>Profile</strong><small>Edit your account information</small></span><FiChevronRight aria-hidden="true" /></button>
+                        <button type="button" onClick={() => router.visit('/settings/payment-history?mode=client')}><AccentIcon Icon={FiClock} tone="blue" /><span className={styles.settingsLabel}><strong>Payment History</strong><small>View payment records for your bookings</small></span><FiChevronRight aria-hidden="true" /></button>
+                        <button type="button" onClick={onSwitchToWork}><AccentIcon Icon={FiBriefcase} tone="teal" /><span className={styles.settingsLabel}><strong>{user?.is_repairer ? 'Switch to Provider' : 'Offer Services'}</strong><small>{user?.is_repairer ? 'Open your provider workspace' : 'Set up a provider profile'}</small></span><FiChevronRight aria-hidden="true" /></button>
+                        <button type="button" onClick={handleLogout}><AccentIcon Icon={FiLogOut} tone="red" /><span className={styles.settingsLabel}><strong>Log Out</strong><small>End this session</small></span><FiChevronRight aria-hidden="true" /></button>
                     </div>}
-                    {activeTab === 'scanner' && <div className={styles.legacyTools}><ProblemScanner onBack={() => setActiveTab('ai')} onFindFixer={findProviders} catalogCategories={categories} onSelectCategory={openAiProviders} /></div>}
-                    {activeTab === 'planner' && <div className={styles.legacyTools}><ProjectPlanner onBack={() => setActiveTab('ai')} onFindFixer={findProviders} catalogCategories={categories} onSelectCategory={openAiProviders} /></div>}
+                    {activeTab === 'scanner' && <div><ProblemScanner embedded onFindFixer={findProviders} catalogCategories={categories} onSelectCategory={openAiProviders} /></div>}
+                    {activeTab === 'planner' && <div><ProjectPlanner embedded onFindFixer={findProviders} catalogCategories={categories} onSelectCategory={openAiProviders} /></div>}
                 </div>
             </>}
         </main>
@@ -296,8 +293,8 @@ const MobileDashboard = ({
                 <div className={styles.searchSheetHeading}><h2>Search services and providers</h2><button type="button" onClick={closeSearch} aria-label="Close search"><FiX aria-hidden="true" /></button></div>
                 <div className={styles.search}><FiSearch aria-hidden="true" /><input ref={searchInputRef} type="search" aria-label="Search providers or services" placeholder="Try table skirting" value={search} onChange={event => setSearch(event.target.value)} />{search && <button type="button" onClick={() => { setSearch(''); searchInputRef.current?.focus(); }} aria-label="Clear search"><FiX aria-hidden="true" /></button>}</div>
                 {!search.trim() ? <p className={styles.searchHint}>Search by service, task, or provider name.</p> : <div className={styles.searchSheetResults}>
-                    {searchMatches.length > 0 && <section className={styles.searchResults}><h3>Services</h3>{searchMatches.map(category => <button type="button" key={category.slug} onClick={() => { finishSearch(); setActiveGroup(category.service_group); onSelectCategory(category); setActiveTab('services'); recordServiceStep(category.service_group, category); }}><FiTool aria-hidden="true" /><span>{category.name}<small>{category.service_group}</small></span><FiChevronRight aria-hidden="true" /></button>)}</section>}
-                    {searchProviders.length > 0 && <section className={styles.searchResults}><h3>Providers</h3>{searchProviders.map(provider => <ProviderCard key={provider.user_id || provider.id} provider={provider} onSelect={item => {
+                    {searchMatches.length > 0 && <section className={styles.searchResults}><h3>Services</h3>{searchMatches.map(category => <button type="button" key={category.slug} onClick={() => { finishSearch(); selectServiceCategory(category); }}><FiTool aria-hidden="true" /><span>{category.name}<small>{category.service_group}</small></span><FiChevronRight aria-hidden="true" /></button>)}</section>}
+                    {searchProviders.length > 0 && <section className={styles.searchResults}><h3>Providers</h3>{searchProviders.map(provider => <ProviderCard pilotAreas={pilotAreas} key={provider.user_id || provider.id} provider={provider} onSelect={item => {
                         const matched = searchMatches.find(category => item.repairer_profile?.skills?.some(skill => skill.slug === category.slug));
                         finishSearch();
                         onSelectCategory(matched || null);
@@ -321,7 +318,7 @@ const MobileDashboard = ({
 
 function NavButton({ label, icon: Icon, isActive, onClick, badge, badgeCount }) {
     return <button type="button" onClick={onClick} className={`${styles.navButton} ${isActive ? styles.activeNav : ''}`} aria-current={isActive ? 'page' : undefined}>
-        <span className={styles.navIcon}><Icon aria-hidden="true" />{badge && <span className={styles.badge} aria-label={badgeCount > 0 ? `${badgeCount} pending reviews` : 'Unread messages'}>{badgeCount > 0 ? badgeCount : ''}</span>}</span><span>{label}</span>
+        <span className={styles.navIcon}><Icon aria-hidden="true" />{badge && <span className={styles.badge} aria-label={badgeCount > 0 ? `${badgeCount} unread notifications` : 'Unread messages'}>{badgeCount > 0 ? badgeCount : ''}</span>}</span><span>{label}</span>
     </button>;
 }
 

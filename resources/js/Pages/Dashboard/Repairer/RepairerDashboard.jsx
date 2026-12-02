@@ -101,11 +101,13 @@ export default function RepairerDashboard({
                     schedule={schedule} 
                     isGoogleConnected={isGoogleConnected}
                     conversations={conversations}
+                    notifications={notifications}
+                    unreadNotificationsCount={unreadNotificationsCount}
+                    onOpenNotification={onOpenNotification}
                     
                     onSwitchToCustomer={onSwitchToCustomer}
                     onApprove={handleApprove}
                     onReject={handleReject}
-                    onLogout={handleLogout} 
                     onComplete={handleComplete}
                 />
             </div>

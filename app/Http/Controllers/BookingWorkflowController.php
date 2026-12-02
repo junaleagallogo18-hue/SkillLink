@@ -55,7 +55,7 @@ class BookingWorkflowController extends Controller
         ) : null;
 
         // Exact location is a separate prop only for the two participants in valid states.
-        $hasGcashQr = (bool) $booking->repairerProfile?->gcash_qr_path;
+        $hasGcashQr = $this->availableQr($booking) !== null;
         $booking->repairerProfile?->unsetRelation('location');
         $booking->repairerProfile?->makeHidden(['location_id']);
         $booking->location_snapshot = null;
@@ -68,6 +68,7 @@ class BookingWorkflowController extends Controller
         return Inertia::render('BookingDetails', [
             'booking' => $booking,
             'participantRole' => $role,
+            'customerName' => $role === 'provider' ? $booking->customer()->value('name') : null,
             'isGoogleConnected' => $role === 'provider' && $request->user()->hasGoogleCalendarConnection(),
             'hasGcashQr' => $hasGcashQr,
             'serviceLocation' => $serviceLocation,
@@ -82,9 +83,9 @@ class BookingWorkflowController extends Controller
 
     public function accept(Request $request, int $id, NotificationRecorder $notifier)
     {
-        DB::transaction(function () use ($request, $id, $notifier) {
+        $message = DB::transaction(function () use ($request, $id, $notifier) {
             $booking = $this->locked($request, $id, 'client');
-            if ($booking->status === 'completed' && $booking->client_accepted_at) return;
+            if ($booking->status === 'completed' && $booking->client_accepted_at) return 'Work completion was already accepted.';
             // Historical completed rows remain unaccepted until their client acts explicitly.
             if (!in_array($booking->status, ['completion_requested', 'completed'], true)) {
                 throw ValidationException::withMessages(['message' => 'Completion is not awaiting your acceptance.']);
@@ -95,8 +96,9 @@ class BookingWorkflowController extends Controller
                 'completion_issue_reason' => null,
             ]);
             $notifier->record($booking, $booking->repairerProfile->user_id, $request->user()->user_id, 'completion_accepted', "completion_accepted:{$booking->id}");
+            return 'Work completion accepted. You can now select a payment method.';
         });
-        return back()->with('message', 'Work completion accepted. Choose how you paid.');
+        return back()->with('message', $message);
     }
 
     public function dispute(Request $request, int $id, NotificationRecorder $notifier)
@@ -117,52 +119,60 @@ class BookingWorkflowController extends Controller
     public function choosePayment(Request $request, int $id)
     {
         $method = $request->validate(['payment_method' => 'required|in:cash,gcash_qr'])['payment_method'];
-        DB::transaction(function () use ($request, $id, $method) {
+        $message = DB::transaction(function () use ($request, $id, $method) {
             $booking = $this->locked($request, $id, 'client');
             $this->accepted($booking);
-            if ($method === 'gcash_qr' && !$booking->repairerProfile->gcash_qr_path) {
-                throw ValidationException::withMessages(['payment_method' => 'This provider has no GCash QR. Choose cash instead.']);
-            }
-            if ($booking->payment_method === $method) return;
+            if ($booking->payment_method === $method) return 'This payment method was already selected.';
             if ($booking->client_payment_reported_at) {
                 throw ValidationException::withMessages(['payment_method' => 'Payment method cannot change after reporting payment.']);
             }
+            if ($method === 'gcash_qr' && $this->availableQr($booking) === null) {
+                throw ValidationException::withMessages(['payment_method' => 'The provider’s GCash QR is unavailable. Ask the provider for an updated QR if you still need to pay.']);
+            }
             $booking->update(['payment_method' => $method]);
+            return 'Payment method selected. Report payment after you send it.';
         });
-        return back()->with('message', 'Payment method selected.');
+        return back()->with('message', $message);
     }
 
     public function reportPayment(Request $request, int $id, NotificationRecorder $notifier)
     {
-        DB::transaction(function () use ($request, $id, $notifier) {
+        $message = DB::transaction(function () use ($request, $id, $notifier) {
             $booking = $this->locked($request, $id, 'client');
             $this->accepted($booking);
-            if ($booking->client_payment_reported_at) return;
+            if ($booking->provider_payment_confirmed_at) return 'The provider has already confirmed receipt.';
+            if ($booking->client_payment_reported_at) return 'Payment was already reported. Awaiting provider receipt confirmation.';
             if (!$booking->payment_method) {
                 throw ValidationException::withMessages(['message' => 'Choose cash or GCash QR first.']);
             }
-            if ($booking->payment_method === 'gcash_qr' && !$booking->repairerProfile->gcash_qr_path) {
-                throw ValidationException::withMessages(['message' => 'The provider no longer has a GCash QR. Choose cash instead.']);
-            }
+            // An existing GCash selection can be reported after a QR is removed.
             $booking->update(['client_payment_reported_at' => now()]);
             $notifier->record($booking, $booking->repairerProfile->user_id, $request->user()->user_id, 'payment_declared', "payment_declared:{$booking->id}");
+            return 'Payment reported. Awaiting provider receipt confirmation.';
         });
-        return back()->with('message', 'Awaiting provider confirmation of receipt.');
+        return back()->with('message', $message);
     }
 
     public function confirmPayment(Request $request, int $id, NotificationRecorder $notifier)
     {
-        DB::transaction(function () use ($request, $id, $notifier) {
+        $message = DB::transaction(function () use ($request, $id, $notifier) {
             $booking = $this->locked($request, $id, 'provider');
             $this->accepted($booking);
-            if ($booking->provider_payment_confirmed_at) return;
+            if ($booking->provider_payment_confirmed_at) return 'Receipt was already confirmed.';
             if (!$booking->client_payment_reported_at) {
                 throw ValidationException::withMessages(['message' => 'The client has not reported payment yet.']);
             }
             $booking->update(['provider_payment_confirmed_at' => now()]);
             $notifier->record($booking, $booking->customer_id, $request->user()->user_id, 'payment_confirmed', "payment_confirmed:{$booking->id}");
+            return 'Payment receipt confirmed.';
         });
-        return back()->with('message', 'Payment receipt confirmed.');
+        return back()->with('message', $message);
+    }
+
+    private function availableQr(Booking $booking): ?string
+    {
+        $path = $booking->repairerProfile?->gcash_qr_path;
+        return $path && Storage::disk('local')->exists($path) ? $path : null;
     }
 
     public function qrImage(Request $request, int $id)
@@ -171,8 +181,8 @@ class BookingWorkflowController extends Controller
         $this->participant($request, $booking);
         abort_unless($booking->status === 'completed' && $booking->client_accepted_at
             && $booking->payment_method === 'gcash_qr', 403);
-        $path = $booking->repairerProfile?->gcash_qr_path;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        $path = $this->availableQr($booking);
+        abort_unless($path, 404);
 
         return Storage::disk('local')->response($path, null, [
             'Content-Type' => Storage::disk('local')->mimeType($path),

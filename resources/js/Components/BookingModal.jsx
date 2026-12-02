@@ -112,24 +112,24 @@ export default function BookingModal({ repairer, user, onClose, onConfirm, jobCo
 
     return (
         <div className="skilllink-dialog fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden">
-            <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col">
+            <div role="dialog" aria-modal="true" aria-labelledby="request-service-title" className="sl-surface-card rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col">
                 <header className="relative rounded-t-2xl bg-[#172335] px-6 py-4 pr-14 text-white">
-                    <h3 className="text-xl font-bold">Request Service</h3>
+                    <h3 id="request-service-title" className="text-xl font-bold">Request Service</h3>
                     <p className="text-sm">{repairer.repairer_profile.business_name}</p>
                     {distance !== null && <p className="mt-1 text-xs">About {distance} km straight-line</p>}
                     <button type="button" onClick={onClose} aria-label="Close booking" className="absolute top-4 right-4 rounded-full bg-white/90 p-2 text-black">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </header>
-                <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto">
+                <form onSubmit={handleSubmit} className="sl-booking-form p-4 sm:p-6 space-y-4 overflow-y-auto">
                         <div>
                             <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2" htmlFor="booking-job-area">Job area</label>
-                            <select id="booking-job-area" required value={jobArea} onChange={event => setJobArea(event.target.value)} className="w-full rounded-xl border-gray-200 text-sm">
+                            <select id="booking-job-area" required value={jobArea} onChange={event => setJobArea(event.target.value)} className="w-full rounded-xl border bg-white text-sm">
                                 <option value="">Choose a pilot area</option>
                                 {Object.entries(pilotAreas).filter(([slug]) => (repairer.repairer_profile?.service_areas || []).includes(slug)).map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}
                             </select>
                             <label className="mt-3 block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2" htmlFor="booking-job-address">Job address or landmark</label>
-                            <input id="booking-job-address" required maxLength={255} value={jobAddress} onChange={event => { setJobAddress(event.target.value); setJobLatitude(null); setJobLongitude(null); }} className="w-full rounded-xl border-gray-200 text-sm" placeholder="Where should the provider go?" />
+                            <input id="booking-job-address" required maxLength={255} value={jobAddress} onChange={event => { setJobAddress(event.target.value); setJobLatitude(null); setJobLongitude(null); }} className="w-full rounded-xl border bg-white text-sm" placeholder="Where should the provider go?" />
                             <p className="mt-1 text-xs text-gray-500">The assigned provider can view the job address and pin when you send the request.</p>
                             {user?.location?.latitude != null && user?.location?.longitude != null && <button type="button" onClick={() => { setJobAddress(user.location.address || ''); setJobLatitude(Number(user.location.latitude)); setJobLongitude(Number(user.location.longitude)); setShowJobMap(true); }} className="mt-2 rounded-lg border border-[#cbdcf6] px-3 py-2 text-xs font-semibold text-[#0965e8]">Start from saved account location (edit pin)</button>}
                             <button type="button" onClick={() => setShowJobMap(open => !open)} className="mt-2 ml-2 rounded-lg border border-[#cbdcf6] px-3 py-2 text-xs font-semibold text-[#0965e8]">{showJobMap ? 'Hide pin editor' : 'Edit job pin'}</button>
@@ -137,17 +137,17 @@ export default function BookingModal({ repairer, user, onClose, onConfirm, jobCo
                             {!hasJobPin && <p role="status" className="mt-2 text-xs text-amber-800">Choose an exact job pin to send a booking request.</p>}
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Select Date</label>
-                            <input type="date" required min={new Date().toISOString().split('T')[0]} className={`w-full rounded-xl font-medium border-2 ${error ? 'border-red-500 text-red-600' : 'border-gray-200 focus:border-black'}`} value={date} onChange={handleDateChange} />
-                            {error && <p role="alert" className="text-red-500 text-xs mt-2 font-bold">{error}</p>}
+                            <label htmlFor="booking-date" className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">Select Date</label>
+                            <input id="booking-date" type="date" required aria-invalid={Boolean(error)} min={new Date().toISOString().split('T')[0]} className={`w-full rounded-xl font-medium border-2 ${error ? 'border-red-500 text-red-600' : 'border-gray-200 focus:border-black'}`} value={date} onChange={handleDateChange} />
+                            {error && <p role="alert" className="text-red-800 text-xs mt-2 font-bold">{error}</p>}
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Available Times</label>
-                            {!date ? (<p className="text-sm text-gray-400 italic">Please select a date first.</p>) : availableSlots.length === 0 ? (error ? null : <p className="text-sm text-red-500 italic">No available slots.</p>) : (<div className="grid grid-cols-4 gap-2">{availableSlots.map(slot => (<button key={slot} type="button" onClick={() => setTime(slot)} className={`py-2 rounded-lg text-xs font-bold border transition-all ${time === slot ? 'bg-[#0965e8] text-white border-black transform scale-105' : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400 hover:bg-gray-50'}`}>{formatTime(slot)}</button>))}</div>)}
+                            {!date ? (<p className="text-sm text-[var(--sl-text-muted)]">Please select a date first.</p>) : availableSlots.length === 0 ? (error ? null : <p className="text-sm text-red-800 italic">No available slots.</p>) : (<div className="grid grid-cols-4 gap-2">{availableSlots.map(slot => (<button key={slot} type="button" onClick={() => setTime(slot)} aria-pressed={time === slot} className="sl-slot px-1 text-xs">{formatTime(slot)}</button>))}</div>)}
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Problem Description</label>
-                            <textarea className="w-full rounded-xl border-gray-200 focus:border-black focus:ring-black text-sm" rows="3" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Describe the issue... (e.g. leaking pipe under sink)"></textarea>
+                            <label htmlFor="booking-description" className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">Problem Description</label>
+                            <textarea id="booking-description" className="w-full rounded-xl border bg-white focus:border-black focus:ring-black text-sm" rows="3" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Describe the issue... (e.g. leaking pipe under sink)"></textarea>
                         </div>
                         <div className="pt-2">
                             {submitError && <p role="alert" className="text-sm text-red-700">{submitError}</p>}

@@ -34,7 +34,7 @@ export default function BookingLocationsMap({ serviceLocation, providerLocation 
 
     if (!positions.length) return <p className="rounded-xl bg-[#f4f6f8] p-4 text-sm text-[#647084]">No saved coordinates are available for this booking. See the saved address or area above.</p>;
 
-    return <div className="h-48 overflow-hidden rounded-xl border border-[#e3e8ef] sm:h-64" role="img" aria-label="Map of booked job pin and provider saved pin">
+    return <div className="sl-booking-map h-48 overflow-hidden rounded-xl border border-[#e3e8ef] sm:h-64" role="img" aria-label="Map of booked job pin and provider saved pin">
         <MapContainer center={positions[0]} zoom={14} scrollWheelZoom={false} className="h-full w-full">
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {service && <Marker position={service} icon={icon('#0965e8')}><Tooltip permanent direction="top">Booked job pin</Tooltip></Marker>}

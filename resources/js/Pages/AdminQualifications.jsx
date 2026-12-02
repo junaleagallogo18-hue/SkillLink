@@ -1,6 +1,7 @@
 import '../skilllink.css';
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import SkillLinkLogo from '../Components/SkillLinkLogo';
 
 const fieldLabels = [
     ['document_type', 'Document type'], ['holder_name', 'Holder name'],
@@ -53,20 +54,20 @@ function ReviewCard({ item }) {
         });
     };
 
-    return <article className="rounded-2xl border border-[#e3e8ef] bg-white p-5 sm:p-6">
+    return <article className="sl-surface-card rounded-2xl p-5 sm:p-6">
         <h2 className="text-lg font-semibold">Submission #{item.id}</h2>
         <p className="mt-1 text-sm text-[#647084]">Provider: {item.provider_name || 'Unavailable'} · Screening: {item.processing_status}</p>
         <p className="mt-2 text-sm font-medium">SkillLink review: {outcomeLabels[item.verification_status] || item.verification_status}</p>
         <a href={`/admin/qualifications/${item.id}/image`} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[#0965e8]">View private submitted image</a>
-        <dl className="mt-4 grid gap-3 border-t border-[#e3e8ef] pt-4 text-sm sm:grid-cols-2">
+        <dl className="mt-4 grid gap-3 border-t border-[var(--sl-border)] pt-4 text-sm sm:grid-cols-2">
             {fieldLabels.map(([key, label]) => <div key={key}><dt className="text-[#647084]">{label}</dt><dd className="break-words font-medium">{item.extracted_details?.[key] || 'Not extracted'}</dd></div>)}
         </dl>
         {item.issues?.length > 0 && <p className="mt-4 text-sm text-amber-800">AI screening flagged: {item.issues.join('; ')}</p>}
         {item.reviewed_at && <p className="mt-4 text-sm text-[#647084]">Reviewed {new Date(item.reviewed_at).toLocaleString()} · Note: {item.review_note}</p>}
         {item.registry_checked_on && <p className="mt-2 text-sm text-[#647084]">Admin-recorded TESDA registry lookup: {registrySources[item.registry_source] || item.registry_source} · {String(item.registry_checked_on).slice(0, 10)} · {registryResults[item.registry_result] || item.registry_result}. This is not independent official verification.</p>}
         {item.registry_reference && <a href={item.registry_reference} target="_blank" rel="noreferrer" className="mt-2 inline-block break-all text-sm text-[#0965e8]">Recorded official registry page ↗</a>}
-        {item.review_history?.length > 0 && <details className="mt-5 border-t border-[#e3e8ef] pt-4"><summary className="cursor-pointer text-sm font-semibold text-[#172335]">Manual review history ({item.review_history.length})</summary>
-            <ol className="mt-3 space-y-3">{item.review_history.map(review => <li key={review.id} className="rounded-xl bg-[#f4f6f8] p-3 text-sm">
+        {item.review_history?.length > 0 && <details className="mt-5 border-t border-[var(--sl-border)] pt-4"><summary className="cursor-pointer text-sm font-semibold text-[#172335]">Manual review history ({item.review_history.length})</summary>
+            <ol className="mt-3 space-y-3">{item.review_history.map(review => <li key={review.id} className="rounded-xl bg-[var(--sl-page)] p-3 text-sm">
                 <strong className="block">{outcomeLabels[review.outcome] || review.outcome}</strong>
                 <span className="text-[#647084]">Recorded {new Date(review.reviewed_at).toLocaleString()} by reviewer #{review.reviewer_id}</span>
                 <p className="mt-1">TESDA registry {registrySources[review.registry_source] || review.registry_source}; lookup date {review.registry_checked_on}; observed result: {registryResults[review.registry_result] || review.registry_result}.</p>
@@ -74,7 +75,7 @@ function ReviewCard({ item }) {
                 <a href={review.registry_reference} target="_blank" rel="noreferrer" className="mt-1 inline-block break-all text-[#0965e8]">Recorded official registry page ↗</a>
             </li>)}</ol>
         </details>}
-        {allowed.length > 0 && item.processing_status !== 'processing' && <form onSubmit={submit} className="mt-5 space-y-3 border-t border-[#e3e8ef] pt-4">
+        {allowed.length > 0 && item.processing_status !== 'processing' && <form onSubmit={submit} className="sl-section-divider mt-5 space-y-3">
             <label htmlFor={`status-${item.id}`} className="block text-sm font-semibold">Manual registry outcome</label>
             <select id={`status-${item.id}`} value={status} onChange={event => { setStatus(event.target.value); setRegistryResult(''); }} className="w-full rounded-xl border border-[#cbd5e1] p-3 text-sm" required>
                 <option value="">Choose an outcome</option>
@@ -103,9 +104,10 @@ function ReviewCard({ item }) {
 }
 
 export default function AdminQualifications({ qualifications = { data: [], links: [], total: 0, from: null, to: null } }) {
-    return <main className="skilllink-screen min-h-screen bg-[#f4f6f8] p-4 text-[#172335] sm:p-8">
+    return <main className="skilllink-screen sl-auth-surface min-h-screen p-4 text-[#172335] sm:p-8">
         <Head title="Qualification review" />
         <div className="mx-auto max-w-5xl">
+            <SkillLinkLogo className="mb-4 w-32 md:hidden" />
             <Link href="/app?tab=settings" className="text-sm font-semibold text-[#0965e8]">← Back to Settings</Link>
             <h1 className="mt-4 text-2xl font-semibold">Qualification review</h1>
             <p className="mt-2 text-sm text-[#647084]">Compare the image and extracted details with TESDA’s registry yourself. AI screening never approves a submission. This is a SkillLink review record, not an official TESDA certification.</p>
