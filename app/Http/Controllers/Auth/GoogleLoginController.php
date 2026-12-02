@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AdministratorAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ class GoogleLoginController extends Controller
         return Inertia::location(Socialite::driver('google')->redirect());
     }
 
-    public function handleGoogleCallback(Request $request)
+    public function handleGoogleCallback(Request $request, AdministratorAccess $administratorAccess)
     {
         $intent = $request->session()->get('google_oauth_intent');
         $admin = is_array($intent) && ($intent['purpose'] ?? null) === 'admin';
@@ -92,9 +93,10 @@ class GoogleLoginController extends Controller
             }
 
             if ($admin) {
-                $reviewer = User::where('google_subject', $subject)->first();
+                $reviewer = User::where('google_subject', $subject)->first()
+                    ?? $administratorAccess->linkApprovedGoogleAccount($email, $subject);
                 if (! $reviewer?->is_admin || ! $reviewer->hasVerifiedEmail()) {
-                    return $failure('Administrator access is unavailable for this Google account.');
+                    return $failure('Administrator access is unavailable for this Google account. If you are a designated reviewer signing in for the first time, ask the operator to approve Google linking.');
                 }
                 Auth::login($reviewer);
                 $request->session()->regenerate();

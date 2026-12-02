@@ -55,8 +55,6 @@ Route::get('/auth/google/callback', [GoogleLoginController::class, 'handleGoogle
 Route::get('/admin/login', [GoogleLoginController::class, 'adminLogin'])->name('admin.login');
 Route::post('/admin/login', [GoogleLoginController::class, 'redirectAdminToGoogle'])
   ->middleware('throttle:6,1,admin-login')->name('admin.login.start');
-Route::post('/admin/login/password', [AuthenticatedSessionController::class, 'linkingSignIn'])
-  ->middleware('throttle:6,1,admin-password')->name('admin.login.password');
 
 Route::get('/email/verify/{id}/{hash}', function (Request $request) {
   $user = User::findOrFail($request->route('id'));
