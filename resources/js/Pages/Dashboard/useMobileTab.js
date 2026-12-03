@@ -22,6 +22,10 @@ export default function useMobileTab(defaultTab, aliases = {}) {
         const url = new URL(window.location.href);
         if (value === defaultTab) url.searchParams.delete('tab');
         else url.searchParams.set('tab', value);
+        if (state.skilllinkServiceStep?.categorySlug) url.searchParams.set('service', state.skilllinkServiceStep.categorySlug);
+        else url.searchParams.delete('service');
+        if (state.skilllinkProviderId) url.searchParams.set('provider', state.skilllinkProviderId);
+        else url.searchParams.delete('provider');
         const { skilllinkServiceStep, skilllinkJobStatus, skilllinkBookingView, ...previousState } = window.history.state || {};
         window.history.pushState({ ...previousState, ...state, skilllinkMobileNavigation: true }, '', url);
         currentTab.current = value;

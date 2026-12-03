@@ -16,7 +16,7 @@ class EnsureOnboardingComplete
 
         // We combine profileIsComplete, roleIsSelected, and repairerDetailsAreComplete into one check effectively.
         // If ANY part is missing, we consider them "Incomplete".
-        $isComplete = $user->profileIsComplete() && $user->repairerDetailsAreComplete();
+        $isComplete = $user->hasCompletedMarketplaceOnboarding();
 
         if (!$isComplete) {
             // Redirect to the ONE main onboarding route

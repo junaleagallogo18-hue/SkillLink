@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import {
-    FiCalendar, FiCamera, FiCheckCircle, FiChevronDown, FiChevronLeft,
+    FiCalendar, FiCamera, FiChevronDown, FiChevronLeft,
     FiClipboard, FiClock, FiCoffee, FiCompass, FiGrid, FiMapPin,
     FiMonitor, FiSearch, FiStar, FiTool, FiUser,
 } from 'react-icons/fi';
@@ -12,7 +12,8 @@ import ReviewModal from '../../Components/ReviewModal';
 import ProblemScanner from '../../Components/ProblemScanner';
 import ProjectPlanner from '../../Components/ProjectPlanner';
 import NotificationsView from './NotificationsView';
-import JobContextFields from './JobContextFields';
+import JobContextFields, { JobLocationEditor } from './JobContextFields';
+import { ServiceQualificationBadge, ServiceQualificationFilter } from '../../Components/ServiceQualification';
 import { groupCategories, searchCategories } from './catalog';
 import { marketplacePhoto as asset, servicePhoto } from './marketplaceImages';
 import DesktopWorkspace from '../../Layouts/DesktopWorkspace';
@@ -29,19 +30,6 @@ function readView() {
     const query = new URLSearchParams(window.location.search);
     const view = query.get('desktop') || { notifications: 'notifications', history: 'bookings', bookings: 'bookings', upcoming: 'bookings', chats: 'messages' }[query.get('tab')];
     return views.has(view) ? view : 'explore';
-}
-
-function AreaSelect({ areas, value, onChange, required = false }) {
-    const id = useId();
-    return <label className="sl-market-field" htmlFor={id}>
-        <span id={id + '-label'}>Job area</span>
-        <span className="sl-market-input"><FiMapPin aria-hidden="true" />
-            <select id={id} aria-labelledby={id + '-label'} value={value} onChange={event => onChange(event.target.value)} required={required}>
-                <option value="">Choose a pilot area</option>
-                {Object.entries(areas).map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}
-            </select><FiChevronDown aria-hidden="true" />
-        </span>
-    </label>;
 }
 
 function EmptyState({ Icon, title, children, action }) {
@@ -79,10 +67,12 @@ function ProviderCard({ provider, onBooking }) {
             {profile.bio && <p className="sl-market-bio">{profile.bio}</p>}
             <div className="sl-market-provider-meta">
                 <span><FiMapPin aria-hidden="true" />{suggestion.distance_km == null ? 'Distance unavailable' : 'About ' + suggestion.distance_km + ' km straight-line'}</span>
-                <span data-availability={suggestion.availability}><FiCalendar aria-hidden="true" />{availability[suggestion.availability]}</span>
+                <span data-availability={suggestion.availability}><FiCalendar aria-hidden="true" />{suggestion.schedule_configured === false ? 'Working hours not set' : availability[suggestion.availability]}</span>
                 <span><FiStar aria-hidden="true" />{reviews?.count ? Number(reviews.average).toFixed(1) + ' · ' + reviews.count + (reviews.count === 1 ? ' review' : ' reviews') : 'No reviews yet'}</span>
-                {provider.qualification_reviewed && <span className="sl-market-reviewed"><FiCheckCircle aria-hidden="true" />Qualification reviewed</span>}
             </div>
+            {provider.qualification_status && <div className="mt-2">
+                <ServiceQualificationBadge status={provider.qualification_status} titles={provider.reviewed_qualifications} />
+            </div>}
         </div>
         <button type="button" className="sl-market-primary" onClick={() => onBooking(provider)} aria-label={'Request booking with ' + profile.business_name}>Request Booking</button>
     </article>;
@@ -90,7 +80,7 @@ function ProviderCard({ provider, onBooking }) {
 
 export default function DesktopDashboard({
     user, appointment, categories, selectedCategory, onSelectCategory, repairers,
-    pilotAreas, jobContext, onJobContextChange, suggestionsLoading, suggestionsError,
+    jobContext, onJobContextChange, onConfirmLocation, onCancelLocationEdit, locationEdit, suggestionsLoading, suggestionsError, qualificationFilter, onQualificationFilterChange,
     onRepairerSelect, onSwitchToWork, conversations, notifications, unreadNotificationsCount,
     onOpenNotification, history, completionJobs, pendingReviewsCount,
 }) {
@@ -110,7 +100,7 @@ export default function DesktopDashboard({
             const next = readView();
             setView(next);
             if (next === 'discovery') {
-                const slug = window.history.state?.skilllinkDesktopService;
+                const slug = new URLSearchParams(window.location.search).get('service');
                 const category = categories.find(item => item.slug === slug);
                 if (category) onSelectCategory(category);
             }
@@ -125,6 +115,9 @@ export default function DesktopDashboard({
         url.searchParams.delete('tab');
         if (next === 'explore') url.searchParams.delete('desktop');
         else url.searchParams.set('desktop', next);
+        if (category) url.searchParams.set('service', category.slug);
+        else url.searchParams.delete('service');
+        url.searchParams.delete('provider');
         const current = window.history.state;
         if (next !== view || (category && current?.skilllinkDesktopService !== category.slug)) {
             window.history.pushState({ ...current, skilllinkDesktopService: category?.slug ?? null }, '', url);
@@ -138,12 +131,6 @@ export default function DesktopDashboard({
         window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
     }
 
-    function changeArea(area) {
-        onJobContextChange(current => current.area === area ? current : {
-            ...current, area, address: '', latitude: null, longitude: null,
-        });
-    }
-
     function findProviders(event) {
         event.preventDefault();
         const category = pickedService ?? matches.find(item => item.name.toLocaleLowerCase() === search.trim().toLocaleLowerCase())
@@ -152,6 +139,8 @@ export default function DesktopDashboard({
         else setSearchHint(matches.length ? 'Choose one of the matching services below.' : 'Select a service from the catalog.');
     }
 
+    const [editingLocation, setEditingLocation] = useState(false);
+    useEffect(() => { if (locationEdit) setEditingLocation(true); }, [locationEdit]);
     const explore = () => navigate('explore');
     const openDetails = id => router.visit('/bookings/' + id + '?from=desktop-bookings&mode=client');
 
@@ -173,7 +162,6 @@ export default function DesktopDashboard({
                                         onChange={event => { setSearch(event.target.value); setPickedService(null); setSearchHint(''); }} required />
                                 </span>
                             </label>
-                            <AreaSelect areas={pilotAreas} value={jobContext.area} onChange={changeArea} required />
                             <button className="sl-market-primary" type="submit">Find Providers</button>
                         </form>
                         {(searchHint || (search.trim() && !pickedService && matches.length > 0)) && <div className="sl-market-matches">
@@ -243,19 +231,23 @@ export default function DesktopDashboard({
                                 </optgroup>)}
                             </select><FiChevronDown aria-hidden="true" />
                         </span></label>
-                        <JobContextFields idPrefix="desktop-job" resetPinOnAreaChange value={jobContext}
-                            onChange={onJobContextChange} pilotAreas={pilotAreas} accountLocation={user.location} />
+                        {selectedCategory && (!jobContext.area || editingLocation
+                            ? <JobLocationEditor value={jobContext} accountLocation={user.location}
+                                onConfirm={location => { onConfirmLocation(location); setEditingLocation(false); }}
+                                onCancel={jobContext.area ? () => { onCancelLocationEdit(); setEditingLocation(false); } : undefined} />
+                            : <><JobContextFields value={jobContext} onChange={onJobContextChange} onEdit={() => setEditingLocation(true)} />
+                                <ServiceQualificationFilter value={qualificationFilter} onChange={onQualificationFilterChange} /></>)}
                     </aside>
                     <section className="sl-market-results" aria-label="Suggested providers" aria-busy={suggestionsLoading}>
                         <div className="sl-market-section-heading"><h2>{selectedCategory?.name || 'Suggested providers'}</h2>
-                            {jobContext.area && <span><FiMapPin aria-hidden="true" />{pilotAreas[jobContext.area]}</span>}
+                            {jobContext.area && <span><FiMapPin aria-hidden="true" />{jobContext.areaLabel}</span>}
                         </div>
-                        {!selectedCategory || !jobContext.area ? <EmptyState Icon={FiCompass} title="Set up your search">
-                            Choose a service and job area to see suggested providers.
+                        {!selectedCategory || !jobContext.area || editingLocation ? <EmptyState Icon={FiCompass} title="Set up your search">
+                            Confirm the job location to see suggested providers.
                         </EmptyState> : suggestionsLoading ? <p className="sl-market-feedback" role="status">Loading suggested providers…</p>
                             : suggestionsError ? <p className="sl-market-feedback" role="alert">{suggestionsError}</p>
                                 : repairers.length ? repairers.map(provider => <ProviderCard key={provider.user_id} provider={provider} onBooking={onRepairerSelect} />)
-                                    : <EmptyState Icon={FiSearch} title="No providers found">Try another service or job area.</EmptyState>}
+                                    : <EmptyState Icon={FiSearch} title="No providers found">Try another service, job area, or qualification filter.</EmptyState>}
                     </section>
                 </div>
             </>}

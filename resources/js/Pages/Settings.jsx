@@ -7,7 +7,7 @@ import { FiClock, FiCreditCard, FiFileText } from 'react-icons/fi';
 import { AccentIcon, MobilePageHeader, MobileShortcut } from '../Components/MobileUi';
 import { ProviderHeading, useDesktopViewport } from '../Layouts/DesktopWorkspace';
 
-export default function Settings({ hasGcashQr = false, hasGoogleLogin = false, accountLocation, providerProfile, availableSkills = [] }) {
+export default function Settings({ hasGcashQr = false, hasGoogleLogin = false, accountLocation, providerProfile, availableSkills = [], serviceQualifications = [] }) {
     // Get the logged-in user from the backend
     const { auth, errors: pageErrors, flash } = usePage().props;
     const user = auth.user;
@@ -112,7 +112,7 @@ export default function Settings({ hasGcashQr = false, hasGoogleLogin = false, a
                 </div> : <section className="sl-surface-card sl-semantic-card rounded-xl p-5" data-tone="slate">
                     <h2 className="mb-4 text-lg font-bold">Service Profile</h2>
                     <ProfileEditor key="provider-service" role="provider" user={user} location={providerProfile?.location}
-                        profile={providerProfile} availableSkills={availableSkills} desktopSections />
+                        profile={providerProfile} availableSkills={availableSkills} serviceQualifications={serviceQualifications} desktopSections />
                 </section>}
             </>}
         </main>;
@@ -167,7 +167,7 @@ export default function Settings({ hasGcashQr = false, hasGoogleLogin = false, a
                             )}
                         </div>
 
-                        {providerProfileView && <div className="sl-surface-card rounded-2xl p-5 sm:p-8"><h2 className="mb-5 hidden text-lg font-semibold text-[#172335] sm:block">Edit Service Profile</h2><ProfileEditor role="provider" user={user} location={providerProfile?.location} profile={providerProfile} availableSkills={availableSkills} /></div>}
+                        {providerProfileView && <div className="sl-surface-card rounded-2xl p-5 sm:p-8"><h2 className="mb-5 hidden text-lg font-semibold text-[#172335] sm:block">Edit Service Profile</h2><ProfileEditor role="provider" user={user} location={providerProfile?.location} profile={providerProfile} availableSkills={availableSkills} serviceQualifications={serviceQualifications} /></div>}
                     </div>
                     <div className="min-w-0 space-y-6">
 

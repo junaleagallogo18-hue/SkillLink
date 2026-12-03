@@ -1,6 +1,7 @@
+import { formatManilaSchedule } from '../../manilaTime';
 import React, { useState, useEffect, useRef } from 'react';
 import { router } from '@inertiajs/react';
-import { FiArrowRight, FiBell, FiBriefcase, FiCamera, FiCheckCircle, FiChevronRight, FiClipboard, FiClock, FiHome, FiLogOut, FiMapPin, FiMessageCircle, FiSearch, FiSettings, FiStar, FiTool, FiUser, FiX } from 'react-icons/fi';
+import { FiArrowRight, FiBell, FiBriefcase, FiCamera, FiChevronRight, FiClipboard, FiClock, FiHome, FiLogOut, FiMapPin, FiMessageCircle, FiSearch, FiSettings, FiStar, FiTool, FiUser, FiX } from 'react-icons/fi';
 import ReviewModal from '../../Components/ReviewModal';
 import SkillLinkLogo from '../../Components/SkillLinkLogo';
 import ProblemScanner from '../../Components/ProblemScanner';
@@ -13,7 +14,8 @@ import { filterProvidersBySearch, groupCategories, searchCategories } from './ca
 import { aiServiceDestination } from './aiCategory';
 import useMobileTab from './useMobileTab';
 import NotificationsView from './NotificationsView';
-import JobContextFields from './JobContextFields';
+import JobContextFields, { JobLocationEditor } from './JobContextFields';
+import { ServiceQualificationBadge, ServiceQualificationFilter } from '../../Components/ServiceQualification';
 
 const initials = name => String(name || '').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'S';
 
@@ -41,8 +43,9 @@ function ProviderCard({ provider, onSelect, pilotAreas }) {
         {!!profile?.skills?.length && <div className={styles.skills}>
             {profile.skills.slice(0, 3).map(skill => <span key={skill.id}>{skill.name}</span>)}
         </div>}
-        {provider.suggestion && <p className={styles.suggestionReason}>Service match · {provider.suggestion.distance_km === null ? 'Distance unavailable' : `about ${provider.suggestion.distance_km} km straight-line`} · {provider.suggestion.availability === 'not_checked' ? 'Availability not assessed' : provider.suggestion.availability === 'available' ? 'Available at selected time' : 'Unavailable at selected time'}</p>}
-        {provider.qualification_reviewed && <p className={styles.qualification}><FiCheckCircle aria-hidden="true" />Qualification reviewed</p>}
+        {provider.suggestion && <p className={styles.suggestionReason}>Service match · {provider.suggestion.distance_km === null ? 'Distance unavailable' : `about ${provider.suggestion.distance_km} km straight-line`} · {provider.suggestion.schedule_configured === false ? 'Working hours not set' : provider.suggestion.availability === 'not_checked' ? 'Availability not assessed' : provider.suggestion.availability === 'available' ? 'Available at selected time' : 'Unavailable at selected time'}</p>}
+        {!provider.suggestion && provider.schedule_configured === false && <p className={styles.suggestionReason}>Working hours not set</p>}
+        {provider.qualification_status && <ServiceQualificationBadge status={provider.qualification_status} titles={provider.reviewed_qualifications} />}
         <div className={styles.providerFooter}>
             {rating > 0 ? <span className={styles.rating}><FiStar aria-hidden="true" />{rating.toFixed(1)}<span>{reviews?.count ? reviews.count + (reviews.count === 1 ? " review" : " reviews") : "Rating"}</span></span> : <span className={styles.muted}>No reviews yet</span>}
             <button type="button" className={styles.primary} onClick={() => onSelect(provider)} aria-label={`View ${name}`}>View provider <FiArrowRight aria-hidden="true" /></button>
@@ -53,7 +56,7 @@ function ProviderCard({ provider, onSelect, pilotAreas }) {
 const MobileDashboard = ({
     user, appointment, categories = [], selectedCategory, onSelectCategory,
     repairers = [], allRepairers = [], onRepairerSelect, onSwitchToWork,
-    pilotAreas = {}, jobContext, onJobContextChange, suggestionsLoading = false, suggestionsError = '',
+    pilotAreas = {}, jobContext, onJobContextChange, onConfirmLocation, onCancelLocationEdit, locationEdit, suggestionsLoading = false, suggestionsError = '', qualificationFilter, onQualificationFilterChange,
     history = [], completionJobs = [], conversations = [], notifications = [], unreadNotificationsCount = 0, onOpenNotification, pendingReviewsCount = 0,
 }) => {
     const [activeTab, setActiveTab, backTo] = useMobileTab('home', { history: 'bookings', upcoming: 'bookings' });
@@ -62,18 +65,22 @@ const MobileDashboard = ({
     const [search, setSearch] = useState('');
     const [searchOpen, setSearchOpen] = useState(false);
     const [activeGroup, setActiveGroup] = useState(null);
-    const [selectedProvider, setSelectedProvider] = useState(null);
+    const [providerId, setProviderId] = useState(() => new URLSearchParams(window.location.search).get('provider'));
+    const selectedProvider = repairers.find(provider => String(provider.user_id) === providerId)
+        ?? allRepairers.find(provider => String(provider.user_id) === providerId);
     const [providerReturn, setProviderReturn] = useState('services');
     const searchInputRef = useRef(null);
     const homeSearchRef = useRef(null);
     const searchSheetRef = useRef(null);
 
     useEffect(() => {
-        const restoreServiceStep = event => {
+        const restoreServiceStep = () => {
             if (window.matchMedia('(min-width: 768px)').matches) return;
-            const step = (event ? event.state : window.history.state)?.skilllinkServiceStep;
-            setActiveGroup(step?.group || null);
-            onSelectCategory(step?.categorySlug ? categories.find(category => category.slug === step.categorySlug) || null : null);
+            const params = new URLSearchParams(window.location.search);
+            const category = categories.find(item => item.slug === params.get('service'));
+            setActiveGroup(category?.service_group || null);
+            onSelectCategory(category || null);
+            setProviderId(params.get('provider'));
         };
         restoreServiceStep();
         window.addEventListener('popstate', restoreServiceStep);
@@ -91,10 +98,15 @@ const MobileDashboard = ({
         setBookingsView(view);
     };
 
+    const serviceStep = category => ({ skilllinkServiceStep: { group: category?.service_group, categorySlug: category?.slug } });
+    useEffect(() => {
+        if (locationEdit && window.matchMedia('(max-width: 767px)').matches) setActiveTab('job-location', serviceStep(selectedCategory));
+    }, [locationEdit]);
+
     const selectServiceCategory = category => {
         setActiveGroup(category.service_group);
         onSelectCategory(category);
-        setActiveTab('services', { skilllinkServiceStep: { group: category.service_group, categorySlug: category.slug } });
+        setActiveTab(jobContext.area ? 'services' : 'job-location', serviceStep(category));
         window.scrollTo(0, 0);
     };
 
@@ -128,7 +140,7 @@ const MobileDashboard = ({
         window.scrollTo({ top: 0, behavior: 'smooth' });
         onSelectCategory(null);
         setActiveGroup(null);
-        setSelectedProvider(null);
+        setProviderId(null);
         setSearch('');
         setActiveTab('home');
     };
@@ -144,9 +156,9 @@ const MobileDashboard = ({
         if (destination) selectServiceCategory(destination.category);
     };
     const openProvider = (provider, origin = 'services') => {
-        setSelectedProvider(provider);
+        setProviderId(String(provider.user_id));
         setProviderReturn(origin);
-        setActiveTab('provider');
+        setActiveTab('provider', { ...serviceStep(selectedCategory), skilllinkProviderId: provider.user_id });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     const openSearch = () => {
@@ -169,9 +181,15 @@ const MobileDashboard = ({
         }
     };
     const backFromServices = () => {
-        if (window.history.state?.skilllinkServiceStep) backTo('home');
-        else if (selectedCategory) onSelectCategory(null);
-        else goHome();
+        if (selectedCategory && jobContext.area) {
+            setActiveTab('job-location', serviceStep(selectedCategory));
+        } else {
+            goHome();
+        }
+    };
+    const backFromProvider = () => {
+        if (window.history.state?.skilllinkMobileNavigation) backTo(providerReturn);
+        else setActiveTab(providerReturn, serviceStep(selectedCategory));
     };
     const groups = groupCategories(categories);
     const currentGroup = groups[activeGroup] ? activeGroup : Object.keys(groups)[0];
@@ -221,30 +239,40 @@ const MobileDashboard = ({
                     <MobileShortcut Icon={FiCamera} tone="teal" title="Problem Scanner" detail="Start with a photo" onClick={() => setActiveTab('scanner')} />
                     <MobileShortcut Icon={FiClipboard} tone="indigo" title="Project Planner" detail="Describe the work you have in mind" onClick={() => setActiveTab('planner')} />
                 </section>
+            </> : activeTab === 'job-location' ? <>
+                <div className={styles.pageHeading}><MobilePageHeader title={selectedCategory?.name || 'Service'} onBack={() => { onCancelLocationEdit(); backTo('services'); }} /></div>
+                <div className={styles.tabContent}><JobLocationEditor value={jobContext} accountLocation={user?.location}
+                    onConfirm={location => { onConfirmLocation(location); setActiveTab('services', serviceStep(selectedCategory)); }} /></div>
             </> : activeTab === 'services' ? <>
                 <div className={styles.pageHeading}><MobilePageHeader title={selectedCategory?.name || 'Explore Services'} onBack={backFromServices} /></div>
                 <div className={styles.tabContent}>
                     {!selectedCategory && catalog}
-                    {selectedCategory && <section aria-label={`${selectedCategory.name} providers`}>
-                        <JobContextFields resetPinOnAreaChange value={jobContext} onChange={onJobContextChange} pilotAreas={pilotAreas} accountLocation={user?.location} />
+                    {selectedCategory && !jobContext.area && <button type="button" className={styles.primary} onClick={() => setActiveTab('job-location', serviceStep(selectedCategory))}>Set Job Location</button>}
+                    {selectedCategory && jobContext.area && <section aria-label={`${selectedCategory.name} providers`}>
+                        <JobContextFields value={jobContext} onChange={onJobContextChange} onEdit={() => setActiveTab('job-location', serviceStep(selectedCategory))} />
+                        <ServiceQualificationFilter value={qualificationFilter} onChange={onQualificationFilterChange} />
                         <h2 className={styles.providersHeading} style={{ marginTop: 18 }}>Suggested providers for {selectedCategory.name}</h2>
-                        {jobContext.area && <p className={styles.resultCount}>{repairers.length} providers found in {pilotAreas[jobContext.area]}</p>}
-                        {!jobContext.area ? <p className={styles.searchHint}>Choose the job area to see providers who serve it.</p> : suggestionsLoading ? <p role="status" className={styles.searchHint}>Loading suggested providers…</p> : suggestionsError ? <p role="alert" className={styles.searchHint}>{suggestionsError}</p> : repairers.length ? <div className={styles.stack}>{repairers.map(provider => <ProviderCard pilotAreas={pilotAreas} key={provider.user_id || provider.id} provider={provider} onSelect={openProvider} />)}</div> : <EmptyState icon={FiSearch} title="No providers found" action={<button type="button" className={styles.primary} onClick={findProviders}>Explore Services</button>}>No providers offer this service in the chosen area yet.</EmptyState>}
+                        {jobContext.area && <p className={styles.resultCount}>{repairers.length} providers found in {jobContext.areaLabel}</p>}
+                        {suggestionsLoading ? <p role="status" className={styles.searchHint}>Loading suggested providers…</p> : suggestionsError ? <p role="alert" className={styles.searchHint}>{suggestionsError}</p> : repairers.length ? <div className={styles.stack}>{repairers.map(provider => <ProviderCard pilotAreas={pilotAreas} key={provider.user_id || provider.id} provider={provider} onSelect={openProvider} />)}</div> : <EmptyState icon={FiSearch} title="No providers found" action={<button type="button" className={styles.primary} onClick={findProviders}>Explore Services</button>}>No providers match the selected filters.</EmptyState>}
                     </section>}
                 </div>
             </> : activeTab === 'provider' && selectedProvider ? <>
-                <div className={styles.pageHeading}><MobilePageHeader title="Provider details" onBack={() => backTo(providerReturn)} /></div>
+                <div className={styles.pageHeading}><MobilePageHeader title="Provider details" onBack={backFromProvider} /></div>
                 <div className={styles.tabContent}>
                     <section className={styles.providerDetail}>
                         <span className={styles.detailAvatar} aria-hidden="true">{initials(selectedProvider.repairer_profile?.business_name || selectedProvider.name)}</span>
                         <h2>{selectedProvider.repairer_profile?.business_name || selectedProvider.name}</h2>
+                        {(selectedProvider.suggestion?.schedule_configured ?? selectedProvider.schedule_configured) === false && <p className={styles.suggestionReason}>Working hours not set</p>}
                         {selectedProvider.repairer_profile?.bio && <p>{selectedProvider.repairer_profile.bio}</p>}
                         {!!selectedProvider.repairer_profile?.skills?.length && <><h3>Services offered</h3><div className={styles.skills}>{selectedProvider.repairer_profile.skills.map(skill => <span key={skill.id}>{skill.name}</span>)}</div></>}
                         <h3>Service areas</h3>
                         <p><FiMapPin aria-hidden="true" /> {(selectedProvider.repairer_profile?.service_areas || []).map(area => pilotAreas[area]).filter(Boolean).join(', ') || 'Service area not selected'}</p>
 
                     </section>
-                    <button type="button" className={styles.detailBooking} onClick={() => onRepairerSelect(selectedProvider)}>Request booking <FiArrowRight aria-hidden="true" /></button>
+                    {selectedCategory && jobContext.area && selectedProvider.suggestion
+                        ? <button type="button" className={styles.detailBooking} onClick={() => onRepairerSelect(selectedProvider)}>Request booking <FiArrowRight aria-hidden="true" /></button>
+                        : <div className={styles.stack}>{categories.filter(category => selectedProvider.repairer_profile?.skills?.some(skill => skill.slug === category.slug)).map(category =>
+                            <button type="button" key={category.slug} className={styles.primary} onClick={() => selectServiceCategory(category)}>Find providers for {category.name}</button>)}</div>}
                 </div>
             </> : <>
                 {activeTab !== 'settings' && activeTab !== 'notifications' && <MobilePageHeader title={tabTitle[activeTab]} onBack={() => backTo('home')} />}
@@ -270,7 +298,7 @@ const MobileDashboard = ({
                         </article>)}
                         {history.length === 0 && completionJobs.length === 0 && <EmptyState icon={FiClock} title="No completed jobs yet">Your completed services and reviews will appear here.</EmptyState>}
                         {history.map(job => <article className={`${styles.historyCard} sl-semantic-card`} data-tone={bookingTone(job.status)} key={job.id}>
-                        <div className={styles.historyMeta}><BookingStatus status={job.status} /><time>{new Date(job.scheduled_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time></div>
+                        <div className={styles.historyMeta}><BookingStatus status={job.status} /><time>{formatManilaSchedule(job.scheduled_at, { month: 'short', day: 'numeric', year: 'numeric' })}</time></div>
                         <h2>{job.service_type}</h2><p>{job.problem_description}</p>
                         <button type="button" className={styles.textButton} onClick={() => router.visit(`/bookings/${job.id}`)}>Work & payment details</button>
                         {job.client_accepted_at && (!job.review ? <button type="button" className={styles.primary} onClick={() => setReviewingJob(job)}><FiStar aria-hidden="true" />Leave a review</button> : <p className={styles.rating}><FiStar aria-hidden="true" />Your rating: {job.review.rating}</p>)}
@@ -298,10 +326,8 @@ const MobileDashboard = ({
                     {searchProviders.length > 0 && <section className={styles.searchResults}><h3>Providers</h3>{searchProviders.map(provider => <ProviderCard pilotAreas={pilotAreas} key={provider.user_id || provider.id} provider={provider} onSelect={item => {
                         const matched = searchMatches.find(category => item.repairer_profile?.skills?.some(skill => skill.slug === category.slug));
                         finishSearch();
-                        onSelectCategory(matched || null);
-                        setActiveGroup(matched?.service_group || null);
-                        setActiveTab('services');
-                        openProvider(item, 'services');
+                        if (matched) selectServiceCategory(matched);
+                        else openProvider(item, 'services');
                     }} />)}</section>}
                     {!searchMatches.length && !searchProviders.length && <p className={styles.searchHint}>No matching services or providers found.</p>}
                 </div>}

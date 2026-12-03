@@ -86,6 +86,6 @@ class RepairerController extends Controller
         // Refresh user to ensure the session knows they are now a repairer
         Auth::user()->refresh();
 
-        return redirect()->route('dashboard')->with('success', 'Congratulations! Your Repairer Profile is now active.');
+        return redirect()->route('onboarding.availability')->with('success', 'Your provider profile is active.');
     }
 }

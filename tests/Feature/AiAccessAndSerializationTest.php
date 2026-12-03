@@ -111,6 +111,7 @@ class AiAccessAndSerializationTest extends TestCase
     {
         $user = $this->user();
         $user->forceFill([
+            'email_verified_at' => now(),
             'google_calendar_token' => 'private-access-value',
             'google_refresh_token' => 'private-refresh-value',
         ])->save();
@@ -122,7 +123,7 @@ class AiAccessAndSerializationTest extends TestCase
             $this->assertArrayNotHasKey($attribute, $user->toArray());
         }
 
-        $this->actingAs($user)->get('/login')
+        $this->actingAs($user)->get('/onboarding')
             ->assertOk()
             ->assertDontSee('private-access-value')
             ->assertDontSee('private-refresh-value')

@@ -7,7 +7,10 @@ use App\Models\RepairerProfile;
 use App\Models\TesdaQualification;
 use App\Models\TesdaQualificationReview;
 use App\Models\User;
+use App\Models\UserNotification;
+use App\Support\TesdaCertificatePrivacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -54,8 +57,10 @@ class AdminQualificationReviewTest extends TestCase
             'note' => 'Manually checked the official registry page.',
             'registry_source' => '2017_onward',
             'registry_reference' => 'https://www.tesda.gov.ph/About/TESDA/31',
-            'registry_checked_on' => now()->toDateString(),
+            'registry_checked_on' => now('Asia/Manila')->toDateString(),
             'registry_result' => $result,
+            'credential_title' => 'Plumbing', 'credential_type' => 'NC', 'credential_scope' => 'II',
+            'assessment' => 'competent', 'validity' => 'current', 'holder_and_issuance_confirmed' => true,
         ], $changes);
     }
 
@@ -90,7 +95,7 @@ class AdminQualificationReviewTest extends TestCase
         $this->actingAs($provider)->get('/provider/tesda-qualifications')->assertOk()->assertSee('Matched manually in registry.');
         $this->get('/provider/tesda-qualifications')->assertInertia(fn (Assert $page) => $page
             ->component('TesdaQualifications')->where('qualifications.0.registry_result', 'match_found')
-            ->where('qualifications.0.registry_checked_on', now()->toDateString())
+            ->where('qualifications.0.registry_checked_on', now('Asia/Manila')->toDateString())
             ->missing('qualifications.0.registry_reference')->missing('qualifications.0.registry_source')
             ->missing('qualifications.0.reviewed_by')->missing('qualifications.0.image_path')->etc());
         $this->delete("/provider/tesda-qualifications/{$item->id}")->assertStatus(409);
@@ -107,7 +112,7 @@ class AdminQualificationReviewTest extends TestCase
         $this->post($url, $this->evidence('registry_match', 'match_found', ['registry_result' => null]))->assertSessionHasErrors('registry_result');
         $this->post($url, $this->evidence('registry_match', 'match_found', ['registry_reference' => 'https://example.com/registry']))->assertSessionHasErrors('registry_reference');
         $this->post($url, $this->evidence('registry_match', 'match_found', ['registry_reference' => 'https://www.tesda.gov.ph/']))->assertSessionHasErrors('registry_reference');
-        $this->post($url, $this->evidence('registry_match', 'match_found', ['registry_checked_on' => now()->addDay()->toDateString()]))->assertSessionHasErrors('registry_checked_on');
+        $this->post($url, $this->evidence('registry_match', 'match_found', ['registry_checked_on' => now('Asia/Manila')->addDay()->toDateString()]))->assertSessionHasErrors('registry_checked_on');
         $this->post($url, $this->evidence('follow_up', 'expired', ['note' => 'Expiry needs follow-up.']))->assertRedirect();
         $this->assertSame('follow_up', $item->fresh()->verification_status);
         $this->post($url, $this->evidence('follow_up', 'expired', ['note' => 'Repeat follow-up.']))->assertSessionHasErrors('status');
@@ -130,6 +135,66 @@ class AdminQualificationReviewTest extends TestCase
             ->assertSee('No match could be confirmed.');
     }
 
+    public function test_qr_evidence_requires_consent_and_is_bound_to_one_certificate(): void
+    {
+        [$first, $provider, $other, $admin] = $this->submission();
+        $second = $provider->repairerProfile->tesdaQualifications()->create([
+            'image_path' => $first->image_path, 'image_mime' => 'image/png', 'processing_status' => 'not_requested',
+        ]);
+        $destination = 'https://t2mis.tesda.gov.ph/Learner/Profile?id=synthetic-test-only';
+        $scan = fn ($item) => "/admin/qualifications/{$item->id}/qr";
+        $review = fn ($item) => "/admin/qualifications/{$item->id}/review";
+        $this->actingAs($admin)->postJson($scan($first), compact('destination'))->assertForbidden();
+        $this->assertDatabaseCount('tesda_qualification_consents', 0);
+        $this->actingAs($provider);
+        foreach ([$first, $second] as $item) {
+            $this->post("/provider/tesda-qualifications/{$item->id}/consent", [
+                'review_consent' => true, 'ai_consent' => false, 'notice_version' => TesdaCertificatePrivacy::VERSION,
+            ])->assertRedirect('/provider/tesda-qualifications');
+        }
+        $this->actingAs($other)->postJson($scan($first), compact('destination'))->assertForbidden();
+        $this->actingAs($admin);
+        foreach ([
+            'http://t2mis.tesda.gov.ph/Learner/Profile', 'https://t2mis.tesda.gov.ph.example.test/Learner',
+            'https://t2mis.tesda.gov.ph/Learner?redirect=https%3A%2F%2Fexample.test',
+            'https://t2mis.tesda.gov.ph@example.test/Learner', 'https://t2mis.tesda.gov.ph:444/Learner',
+        ] as $unsupported) {
+            $this->postJson($scan($first), ['destination' => $unsupported])->assertExactJson(['status' => 'unsupported']);
+        }
+        $response = $this->postJson($scan($first), compact('destination'))->assertOk()
+            ->assertJsonPath('destination', $destination)->assertJsonPath('status', 'detected');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $firstEvidence = $this->evidence('registry_match', 'match_found', [
+            'evidence_method' => 'certificate_qr', 'qr_proof' => $response->json('proof'),
+            'registry_reference' => null, 'registry_source' => null, 'note' => null,
+            'credential_title' => 'Driving', 'holder_and_issuance_confirmed' => false,
+        ]);
+        $this->post($review($first), $firstEvidence)->assertSessionHasErrors('holder_and_issuance_confirmed');
+        $firstEvidence['holder_and_issuance_confirmed'] = true;
+        $this->post($review($second), $firstEvidence)->assertSessionHasErrors('qr_proof');
+        $this->assertSame('pending', $first->fresh()->verification_status);
+        $this->post($review($first), $firstEvidence)->assertSessionHasNoErrors();
+        $this->assertSame('pending', $second->fresh()->verification_status);
+
+        $firstEvidence['qr_proof'] = $this->postJson($scan($second), compact('destination'))->assertOk()->json('proof');
+        $this->post($review($second), array_replace($firstEvidence, [
+            'credential_type' => 'COC', 'credential_scope' => 'Service brake system', 'validity' => 'renewal_confirmed',
+        ]))->assertSessionHasNoErrors();
+        $evidence = $second->reviewHistory()->firstOrFail();
+        $this->assertSame('COC', $evidence->qualification_evidence['credential_type']);
+        $this->assertSame('t2mis.tesda.gov.ph', $evidence->qualification_evidence['source_host']);
+        $this->assertNull($evidence->registry_reference);
+        $this->actingAs($provider)->get('/provider/tesda-qualifications')->assertDontSee('synthetic-test-only');
+        $this->post("/provider/tesda-qualifications/{$second->id}/privacy", ['action' => 'deletion_requested'])->assertRedirect();
+        $this->actingAs($admin)->postJson($scan($second), compact('destination'))->assertForbidden();
+        $this->get("/admin/qualifications/{$second->id}/image")->assertNotFound();
+        $this->get('/admin/qualifications?privacy=deletion_requested')
+            ->assertInertia(fn (Assert $page) => $page->has('qualifications.data', 1)
+                ->where('qualifications.data.0.id', $second->id)->where('selected.consent_withdrawn', true)->etc());
+        $this->get('/admin/reviews')->assertDontSee('synthetic-test-only');
+        $this->assertSame('registry_match', $second->fresh()->verification_status);
+    }
+
     public function test_failed_history_insert_rolls_back_current_review_fields(): void
     {
         [$item, , , $admin] = $this->submission();
@@ -146,6 +211,109 @@ class AdminQualificationReviewTest extends TestCase
         }
     }
 
+    public function test_replacement_requires_consent_and_uses_the_original_case_for_reviews_and_notifications(): void
+    {
+        [$item, $provider, $other, $admin] = $this->submission();
+        $providerPath = "/provider/tesda-qualifications/{$item->id}";
+        $adminPath = "/admin/qualifications/{$item->id}";
+        $consent = ['review_consent' => true, 'ai_consent' => false, 'notice_version' => TesdaCertificatePrivacy::VERSION];
+        $destination = 'https://t2mis.tesda.gov.ph/Learner/Profile?id=synthetic-replacement';
+        $this->actingAs($provider)->post("$providerPath/consent", $consent)->assertRedirect();
+        $this->actingAs($admin)->post("$adminPath/review", $this->evidence('follow_up', 'needs_follow_up'))->assertSessionHasNoErrors();
+        $beforeReplacement = $this->postJson("$adminPath/qr", compact('destination'))->assertOk()->json('proof');
+        $notice = UserNotification::sole();
+        $this->assertSame('qualification_follow_up', $notice->type);
+        $this->assertNull($notice->booking_id);
+        $this->actingAs($other)->post("/notifications/{$notice->id}/open")->assertForbidden();
+        $this->post("$providerPath/clarification", ['explanation' => 'Another account cannot respond.'])->assertNotFound();
+        $selected = "/provider/tesda-qualifications?qualification={$item->id}";
+        $this->actingAs($provider)->post("/notifications/{$notice->id}/open")->assertRedirect($selected);
+        $this->assertNotNull($notice->fresh()->read_at);
+
+        $this->postJson("$providerPath/clarification", [
+            'explanation' => 'The replacement shows the holder more clearly.',
+            'certificate' => UploadedFile::fake()->image('replacement.png'),
+        ])->assertUnprocessable()->assertJsonValidationErrors(['review_consent', 'details_confirmed']);
+        $this->assertDatabaseCount('tesda_qualifications', 1);
+        $this->post("$providerPath/clarification", [
+            'explanation' => 'The replacement shows the holder more clearly.',
+            'certificate' => UploadedFile::fake()->image('replacement.png'),
+            'ocr_details' => ['document_type' => 'NC', 'holder_name' => 'Provlder', 'qualification_title' => 'Plumbing', 'nc_level' => 'II'],
+            'details_confirmed' => true,
+            'details' => ['document_type' => 'NC', 'holder_name' => 'Provider', 'qualification_title' => 'Plumbing', 'nc_level' => 'II'],
+        ] + $consent)->assertRedirect($selected);
+        $replacement = $item->fresh()->reviewDocument();
+        $this->assertNotSame($item->id, $replacement->id);
+        $this->assertSame('Provlder', $replacement->extracted_details['holder_name']);
+        $this->assertSame('Provider', $replacement->provider_confirmed_details['holder_name']);
+        $this->assertSame(['qualification_review'], $replacement->latestConsent->purposes);
+        $this->assertSame('follow_up', $item->fresh()->verification_status);
+        $this->post("$providerPath/clarification", ['explanation' => 'Repeated response'])->assertConflict();
+        $this->get($selected)->assertInertia(fn (Assert $page) => $page->has('qualifications', 1)
+            ->where('selectedQualification', $item->id)->where('qualifications.0.replacement_id', $replacement->id)->etc());
+
+        $this->actingAs($admin)->get("$adminPath/image")->assertOk();
+        $this->get("$adminPath/image?original=1")->assertOk();
+        $values = $this->evidence('registry_match', 'match_found', [
+            'document_id' => $replacement->id, 'evidence_method' => 'certificate_qr',
+            'qr_proof' => $beforeReplacement, 'registry_source' => null, 'registry_reference' => null,
+        ]);
+        $this->post("$adminPath/review", $values)->assertSessionHasErrors('qr_proof');
+        $values['qr_proof'] = $this->postJson("$adminPath/qr", compact('destination'))->assertOk()->json('proof');
+        $this->post("$adminPath/review", $values)->assertSessionHasNoErrors();
+        $this->assertSame($replacement->id, $item->reviewHistory()->firstOrFail()->qualification_evidence['document_id']);
+        $this->assertSame(['qualification_follow_up', 'qualification_registry_match'], UserNotification::orderBy('id')->pluck('type')->all());
+        $this->assertSame(2, $item->reviewHistory()->count());
+        $this->actingAs($provider)->post("$providerPath/privacy", ['action' => 'withdrawn'])->assertRedirect();
+        $this->assertTrue($replacement->fresh()->consentWithdrawn());
+        $this->actingAs($admin)->get("$adminPath/image")->assertNotFound();
+    }
+
+    public function test_text_only_clarification_keeps_the_original_document(): void
+    {
+        [$item, $provider, , $admin] = $this->submission();
+        $path = "/provider/tesda-qualifications/{$item->id}";
+        $this->actingAs($admin)->post("/admin/qualifications/{$item->id}/review", $this->evidence('follow_up', 'needs_follow_up'));
+        $this->actingAs($provider)->post("$path/clarification", ['explanation' => 'Follow-up detail.'])->assertConflict();
+        $this->post("$path/consent", ['review_consent' => true, 'notice_version' => TesdaCertificatePrivacy::VERSION])->assertRedirect();
+        $this->post("$path/clarification", ['explanation' => 'Follow-up detail.', 'certificate' => null])->assertRedirect();
+        $this->assertSame($item->id, $item->fresh()->reviewDocument()->id);
+        $this->assertDatabaseCount('tesda_qualifications', 1);
+        $this->actingAs($admin)->post("/admin/qualifications/{$item->id}/review", $this->evidence('unconfirmed', 'no_match'))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('user_notifications', ['tesda_qualification_id' => $item->id, 'type' => 'qualification_unconfirmed']);
+    }
+
+    public function test_phone_scan_link_is_bound_to_the_submission_and_still_requires_human_comparison(): void
+    {
+        [$item, $provider, , $admin] = $this->submission();
+        $this->actingAs($provider)->post("/provider/tesda-qualifications/{$item->id}/consent", [
+            'review_consent' => true, 'notice_version' => TesdaCertificatePrivacy::VERSION,
+        ])->assertRedirect();
+        $item->forceFill(['provider_confirmed_at' => now()])->save();
+        $path = "/admin/qualifications/{$item->id}";
+        $this->actingAs($admin)->post("$path/review", $this->evidence('registry_match', 'match_found'))
+            ->assertSessionHasErrors('evidence_method');
+        $this->postJson("$path/qr", ['source' => 'record_link', 'destination' => 'https://www.tesda.gov.ph/About/TESDA/31'])
+            ->assertOk()->assertJsonPath('status', 'unsupported');
+        $destination = 'https://t2mis.tesda.gov.ph/Learner/Profile?id=private-fixture';
+        $proof = $this->postJson("$path/qr", ['source' => 'record_link', 'destination' => $destination])
+            ->assertOk()->assertJsonPath('source', 'record_link')->json('proof');
+        $evidence = $this->evidence('registry_match', 'match_found', [
+            'evidence_method' => 'record_link', 'qr_proof' => $proof, 'registry_source' => null, 'registry_reference' => null, 'note' => null,
+        ]);
+        $this->post("$path/review", array_replace($evidence, ['evidence_method' => 'certificate_qr']))->assertSessionHasErrors('qr_proof');
+        $this->post("$path/review", array_replace($evidence, ['holder_and_issuance_confirmed' => false]))
+            ->assertSessionHasErrors('holder_and_issuance_confirmed');
+        $this->assertSame('pending', $item->fresh()->verification_status);
+        $this->post("$path/review", $evidence)->assertRedirect()->assertSessionHasNoErrors();
+        $review = $item->reviewHistory()->sole();
+        $this->assertSame('record_link', $review->evidence_method);
+        $this->assertNull($review->registry_reference);
+        $this->assertSame('t2mis.tesda.gov.ph', $review->qualification_evidence['source_host']);
+        $this->assertStringNotContainsString('private-fixture', $review->toJson());
+    }
+
     public function test_history_has_no_public_write_routes_and_reviewed_qualification_cannot_be_deleted(): void
     {
         [$item, $provider, $other, $admin] = $this->submission();
@@ -160,13 +328,17 @@ class AdminQualificationReviewTest extends TestCase
         $this->assertDatabaseCount('tesda_qualification_reviews', 1);
     }
 
-    public function test_ai_retry_cannot_reset_manual_review_or_auto_approve(): void
+    public function test_retired_certificate_retry_cannot_reset_manual_review(): void
     {
         [$item, $provider, , $admin] = $this->submission('processing_failed');
         $this->actingAs($admin)->post("/admin/qualifications/{$item->id}/review", $this->evidence('follow_up', 'needs_follow_up', ['note' => 'Image requires follow-up.']))->assertRedirect();
-        config()->set('services.gemini.key', 'test-key');
-        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([], 429)]);
-        $this->actingAs($provider)->post("/provider/tesda-qualifications/{$item->id}/retry")->assertRedirect();
+        $item->consents()->create([
+            'action' => 'accepted', 'notice_version' => TesdaCertificatePrivacy::VERSION,
+            'purposes' => ['qualification_review', 'ai_transcription'], 'notice' => TesdaCertificatePrivacy::notice(),
+        ]);
+        Http::fake();
+        $this->actingAs($provider)->post("/provider/tesda-qualifications/{$item->id}/retry")->assertGone();
+        Http::assertNothingSent();
         $this->assertSame('follow_up', $item->fresh()->verification_status);
     }
 
@@ -215,6 +387,7 @@ class AdminQualificationReviewTest extends TestCase
         $this->actingAs($provider)->get('/admin/qualifications?qualification='.$item->id)
             ->assertInertia(fn (Assert $page) => $page->where('selected.own_submission', true)->etc());
         $this->post("/admin/qualifications/{$item->id}/review", $this->evidence('registry_match', 'match_found'))->assertForbidden();
+        $this->postJson("/admin/qualifications/{$item->id}/qr", ['destination' => 'https://t2mis.tesda.gov.ph/Learner/Profile'])->assertForbidden();
         $this->assertDatabaseCount('tesda_qualification_reviews', 0);
         $provider->forceFill(['email_verified_at' => null])->save();
         $this->get('/admin')->assertForbidden();

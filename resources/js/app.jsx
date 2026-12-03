@@ -10,9 +10,13 @@ import { WorkspaceRoute } from './Layouts/DesktopWorkspace';
 const appName = 'SkillLink';
 const workspacePages = new Set([
     'BookingDetails', 'PaymentHistory', 'Settings', 'TesdaQualifications',
-    'Chat/TestChat', 'Dashboard/Repairer/Availability', 'RepairerRegister',
+    'Chat/TestChat', 'RepairerRegister',
 ]);
 const pages = import.meta.glob('./Pages/**/*.jsx');
+
+window.addEventListener('pageshow', event => {
+    if (event.persisted) window.location.reload();
+});
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

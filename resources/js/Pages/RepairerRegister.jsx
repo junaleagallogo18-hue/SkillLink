@@ -1,7 +1,7 @@
 import '../skilllink.css';
 import React from 'react';
 import { Head, useForm, Link, usePage } from '@inertiajs/react';
-import RepairerFormFields from '@/Components/RepairerFormFields';
+import RepairerFormFields, { ServiceCoverageFields } from '@/Components/RepairerFormFields';
 import LocationPicker from '@/Components/LocationPicker';
 import { FiArrowLeft } from 'react-icons/fi';
 
@@ -69,7 +69,7 @@ export default function RepairerRegister({ auth, availableSkills }) {
                         setData={setData}
                         errors={errors}
                         availableSkills={availableSkills} //
-                        pilotAreas={pilotAreas}
+                        includeCoverage={false}
                     />
 
                     <div className="pt-2">
@@ -89,6 +89,8 @@ export default function RepairerRegister({ auth, availableSkills }) {
                         />
                         {errors.location && <p className="text-red-500 text-xs mt-1">{errors.location}</p>}
                     </div>
+
+                    <ServiceCoverageFields {...{ data, setData, errors, pilotAreas }} />
 
                     {/* Actions */}
                     <div className="flex items-center justify-end gap-4 mt-6 pt-4 border-t border-gray-100">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Services\BookingSlot;
 use App\Services\NotificationRecorder;
 use App\Services\GeoDistance;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ class BookingWorkflowController extends Controller
         }
     }
 
-    public function show(Request $request, int $id)
+    public function show(Request $request, int $id, BookingSlot $slots)
     {
         $booking = Booking::with(['repairerProfile:id,user_id,business_name,location_id,gcash_qr_path', 'repairerProfile.location', 'review'])->findOrFail($id);
         $role = $this->participant($request, $booking);
@@ -69,7 +70,8 @@ class BookingWorkflowController extends Controller
             'booking' => $booking,
             'participantRole' => $role,
             'customerName' => $role === 'provider' ? $booking->customer()->value('name') : null,
-            'isGoogleConnected' => $role === 'provider' && $request->user()->hasGoogleCalendarConnection(),
+            'calendarStatus' => $role === 'provider' ? $request->user()->googleCalendarStatus() : null,
+            'appointmentEnd' => $slots->bookingEnd($booking),
             'hasGcashQr' => $hasGcashQr,
             'serviceLocation' => $serviceLocation,
             'distanceKm' => $distanceKm === null ? null : round($distanceKm, 1),
