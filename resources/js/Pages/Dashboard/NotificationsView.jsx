@@ -12,6 +12,9 @@ const titles = {
     completion_accepted: 'Client accepted completed work',
     payment_declared: 'Client reported payment',
     payment_confirmed: 'Provider confirmed payment receipt',
+    qualification_registry_match: 'Qualification match recorded',
+    qualification_follow_up: 'Qualification clarification requested',
+    qualification_unconfirmed: 'Unable to confirm your qualification',
 };
 
 const appearance = {
@@ -24,6 +27,9 @@ const appearance = {
     completion_accepted: [FiCheckCircle, 'green'],
     payment_declared: [FiCreditCard, 'teal'],
     payment_confirmed: [FiCheckCircle, 'green'],
+    qualification_registry_match: [FiCheckCircle, 'green'],
+    qualification_follow_up: [FiMessageCircle, 'amber'],
+    qualification_unconfirmed: [FiAlertCircle, 'red'],
 };
 
 export default function NotificationsView({ notifications = [], onOpen }) {

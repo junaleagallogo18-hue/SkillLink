@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Location;
 use App\Models\User;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -50,6 +51,9 @@ class GoogleOAuthTest extends TestCase
         $redirect->assertRedirect();
         parse_str(parse_url($redirect->headers->get('Location'), PHP_URL_QUERY), $query);
         $this->assertNotEmpty($query['state']);
+        if (in_array($start, ['/auth/google', '/admin/login'], true)) {
+            $this->assertSame('select_account', $query['prompt'] ?? null);
+        }
 
         return $callback.'?'.http_build_query(['code' => 'fixture-code', 'state' => $query['state']]);
     }
@@ -77,6 +81,9 @@ class GoogleOAuthTest extends TestCase
         $callback = $this->startGoogleFlow('/admin/login', post: true);
         $this->get($callback)->assertRedirect('/admin/qualifications?review=pending')->assertSessionMissing('google_oauth_intent');
         $this->assertAuthenticatedAs($reviewer);
+        $this->get($callback)->assertRedirect('/admin')->assertSessionHasNoErrors();
+        $this->get('/login')->assertRedirect('/onboarding');
+        $this->get('/auth/google')->assertRedirect('/onboarding');
         $this->get('/admin')->assertOk();
         $this->get('/admin/account')->assertOk();
         $this->get('/admin/reviews')->assertOk();
@@ -187,13 +194,23 @@ class GoogleOAuthTest extends TestCase
 
     public function test_verified_gmail_sign_in_links_the_existing_account_and_consumes_state(): void
     {
-        $user = User::factory()->create(['email' => 'existing@gmail.com']);
+        $location = Location::create(['address' => 'Synthetic location', 'latitude' => 8.95, 'longitude' => 125.54]);
+        $user = User::factory()->create([
+            'email' => 'existing@gmail.com', 'location_id' => $location->id, 'date_of_birth' => '1990-01-01', 'gender' => 'Other',
+        ]);
         $this->google(['sub' => 'existing-subject', 'email' => 'existing@gmail.com', 'email_verified' => true]);
         $callback = $this->startGoogleFlow();
+        $guestSession = session()->getId();
 
-        $this->get($callback)->assertRedirect(route('dashboard'))->assertSessionMissing('state');
+        $this->get($callback)->assertRedirect(route('dashboard'))
+            ->assertSessionMissing('state')->assertSessionMissing('google_oauth_intent');
         $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($guestSession, session()->getId());
         $this->assertSame('existing-subject', $user->fresh()->google_subject);
+        $this->get($callback)->assertRedirect(route('dashboard'))->assertSessionHasNoErrors();
+        $this->get('/login')->assertRedirect(route('dashboard'));
+        $this->get('/auth/google')->assertRedirect(route('dashboard'))->assertSessionMissing('google_oauth_intent');
+        $this->assertAuthenticatedAs($user);
         $this->post('/logout');
         $this->get($callback)->assertRedirect(route('login'));
         $this->assertGuest();
@@ -205,7 +222,7 @@ class GoogleOAuthTest extends TestCase
         $user = User::factory()->create(['email' => 'old@gmail.com']);
         $user->forceFill(['google_subject' => 'stable-subject'])->save();
         $this->google(['sub' => 'stable-subject', 'email' => 'changed@gmail.com', 'email_verified' => true]);
-        $this->get($this->startGoogleFlow())->assertRedirect(route('dashboard'));
+        $this->get($this->startGoogleFlow())->assertRedirect(route('onboarding.profile'));
         $this->assertAuthenticatedAs($user);
         $this->assertSame('old@gmail.com', $user->fresh()->email);
         $this->assertDatabaseCount('users', 1);
@@ -246,8 +263,10 @@ class GoogleOAuthTest extends TestCase
     {
         $this->google(['sub' => 'new-subject', 'name' => 'New User', 'email' => 'new@gmail.com', 'email_verified' => true]);
 
-        $this->get($this->startGoogleFlow())->assertRedirect(route('dashboard'));
+        $this->get($this->startGoogleFlow())->assertRedirect(route('onboarding.profile'));
         $this->assertAuthenticatedAs(User::where('google_subject', 'new-subject')->firstOrFail());
+        $this->get('/login')->assertRedirect(route('onboarding.profile'));
+        $this->get('/app')->assertRedirect(route('onboarding.profile'));
     }
 
     public function test_other_email_domains_require_an_authenticated_link(): void
@@ -267,14 +286,81 @@ class GoogleOAuthTest extends TestCase
         $this->assertSame('external-subject', $user->fresh()->google_subject);
     }
 
+    public function test_stale_callback_after_logout_cannot_consume_the_new_accounts_sign_in(): void
+    {
+        $first = User::factory()->create(['email' => 'first@gmail.com']);
+        $second = User::factory()->create(['email' => 'second@gmail.com']);
+        $this->google(['sub' => 'first-subject', 'email' => $first->email, 'email_verified' => true]);
+        $oldCallback = $this->startGoogleFlow();
+        $this->get($oldCallback)->assertRedirect('/onboarding');
+        $this->assertAuthenticatedAs($first);
+        $firstSession = session()->getId();
+
+        $this->post('/logout', [], ['X-Inertia' => 'true'])->assertConflict()
+            ->assertHeader('X-Inertia-Location', route('home'))->assertSessionMissing('google_oauth_intent')
+            ->assertSessionMissing('state')->assertSessionHas('inertia.clear_history', true);
+        $this->assertGuest();
+        $this->assertNotSame($firstSession, session()->getId());
+
+        $this->google(['sub' => 'second-subject', 'email' => $second->email, 'email_verified' => true]);
+        $callback = $this->startGoogleFlow();
+        $pendingState = session('state');
+        $this->get($oldCallback)->assertRedirect('/login')->assertSessionHas('state', $pendingState)
+            ->assertSessionHas('google_oauth_intent', 'login');
+        $this->assertGuest();
+        $this->assertCount(2, $this->requests);
+        $this->get($callback)->assertRedirect('/onboarding')->assertSessionMissing('state')
+            ->assertSessionMissing('google_oauth_intent');
+        $this->assertAuthenticatedAs($second);
+        $this->get($oldCallback)->assertRedirect('/onboarding')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($second);
+        $this->assertCount(4, $this->requests);
+    }
+
+    public function test_cancelling_onboarding_signs_out_and_preserves_the_account_for_google_sign_in(): void
+    {
+        $profile = ['sub' => 'unfinished-subject', 'email' => 'unfinished@gmail.com', 'email_verified' => true];
+        $this->google($profile);
+        $this->get($this->startGoogleFlow())->assertRedirect('/onboarding');
+        $unfinished = User::where('google_subject', 'unfinished-subject')->sole();
+        $this->assertAuthenticatedAs($unfinished);
+        $this->assertFalse($unfinished->hasCompletedMarketplaceOnboarding());
+        $oldSession = session()->getId();
+        $oldToken = session()->token();
+
+        $this->post('/onboarding/cancel', [], ['X-Inertia' => 'true'])->assertConflict()
+            ->assertHeader('X-Inertia-Location', route('login'))->assertSessionHas('inertia.clear_history', true);
+        $this->assertGuest();
+        $this->assertNotSame($oldSession, session()->getId());
+        $this->assertNotSame($oldToken, session()->token());
+        $this->get('/onboarding')->assertRedirect('/login');
+        $this->get('/login')->assertOk();
+
+        $location = Location::create(['address' => 'Synthetic location', 'latitude' => 8.95, 'longitude' => 125.54]);
+        $other = User::factory()->create([
+            'email' => 'other@gmail.com', 'date_of_birth' => '1990-01-01', 'gender' => 'Other', 'location_id' => $location->id,
+        ]);
+        $this->google(['sub' => 'other-subject', 'email' => $other->email, 'email_verified' => true]);
+        $this->get($this->startGoogleFlow())->assertRedirect('/app');
+        $this->assertAuthenticatedAs($other);
+        $this->post('/logout')->assertRedirect('/');
+
+        $this->google($profile);
+        $this->get($this->startGoogleFlow())->assertRedirect('/onboarding');
+        $this->assertAuthenticatedAs($unfinished);
+        $this->assertDatabaseCount('users', 2);
+        $this->assertFalse($unfinished->fresh()->hasCompletedMarketplaceOnboarding());
+    }
+
     public function test_calendar_callback_cannot_consume_login_state_or_mix_credentials(): void
     {
         $user = User::factory()->create();
         $user->update(['google_calendar_token' => 'previous-access', 'google_refresh_token' => 'previous-refresh']);
-        $this->actingAs($user);
         $this->google(['sub' => 'calendar-subject'], ['access_token' => 'different-access']);
+        $callback = $this->startGoogleFlow(callback: '/auth/calendar/callback');
+        $this->actingAs($user);
 
-        $this->get($this->startGoogleFlow(callback: '/auth/calendar/callback'))
+        $this->get($callback)
             ->assertRedirect(route('dashboard'))->assertSessionHas('error');
         $this->assertSame([], $this->requests);
 

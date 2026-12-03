@@ -43,7 +43,8 @@ return [
 
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'certificate_model' => env('GEMINI_CERTIFICATE_MODEL', 'gemini-2.5-flash'),
+        'certificate_privacy_contact' => env('TESDA_PRIVACY_CONTACT'),
+        'certificate_retention_notice' => env('TESDA_RETENTION_NOTICE'),
     ],
 
 

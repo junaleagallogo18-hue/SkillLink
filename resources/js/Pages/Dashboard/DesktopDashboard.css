@@ -46,7 +46,7 @@
 .sl-market-greeting { margin-bottom: 12px; color: #cce6ff; font-size: 1.03rem; font-weight: 650; }
 .sl-market h1, .sl-market h2, .sl-market h3, .sl-market p { margin-top: 0; }
 .sl-market-hero h1 { margin-bottom: 28px; color: white; font-size: clamp(2.45rem, 5.3vw, 4.65rem); line-height: .99; font-weight: 750; letter-spacing: -.062em; }
-.sl-market-search { display: grid; grid-template-columns: minmax(185px, 1.4fr) minmax(160px, 1fr) auto; align-items: end; gap: 8px; max-width: 705px; padding: 10px; border-radius: 15px; background: white; color: var(--market-ink); box-shadow: 0 10px 25px #091d4640; }
+.sl-market-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; max-width: 705px; padding: 10px; border-radius: 15px; background: white; color: var(--market-ink); box-shadow: 0 10px 25px #091d4640; }
 .sl-market-field { display: grid; gap: 5px; font-size: .875rem; font-weight: 650; min-width: 0; }
 .sl-market-field > span:first-child { padding-left: 8px; }
 .sl-market-input { position: relative; display: flex; align-items: center; min-height: 43px; gap: 8px; padding: 0 10px; border: 1px solid var(--market-border); border-radius: 9px; background: #f7faff; color: #3b526d; }

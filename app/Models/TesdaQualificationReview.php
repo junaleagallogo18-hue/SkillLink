@@ -12,7 +12,7 @@ class TesdaQualificationReview extends Model
     // History is written only by the authorized review transaction, not mass assignment.
     protected $guarded = ['*'];
 
-    protected $casts = ['reviewed_at' => 'datetime'];
+    protected $casts = ['reviewed_at' => 'datetime', 'qualification_evidence' => 'array'];
 
     public function qualification(): BelongsTo
     {

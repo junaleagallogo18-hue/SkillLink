@@ -1,92 +1,61 @@
 import '../skilllink.css';
-import React, { useState, useMemo, useEffect } from 'react';
-import JobPinPicker from '../Pages/Dashboard/JobPinPicker';
+import React, { useState, useEffect } from 'react';
 
-function manilaNow() {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', hourCycle: 'h23',
-    }).formatToParts(new Date()).map(part => [part.type, part.value]));
-    return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
-}
+import { manilaDateInput } from '../manilaTime';
 
-export default function BookingModal({ repairer, user, onClose, onConfirm, jobContext = {}, pilotAreas = {} }) {
+export default function BookingModal({ repairer, serviceType, onClose, onConfirm, jobContext = {}, onChangeLocation }) {
     const [date, setDate] = useState('');
     const [time, setTime] = useState('');
     const [notes, setNotes] = useState('');
-    const [error, setError] = useState('');
+    const [slotResult, setSlotResult] = useState(null);
+    const [retry, setRetry] = useState(0);
     const [submitError, setSubmitError] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [jobArea, setJobArea] = useState('');
-    const [jobAddress, setJobAddress] = useState('');
-    const [jobLatitude, setJobLatitude] = useState(null);
-    const [jobLongitude, setJobLongitude] = useState(null);
-    const [showJobMap, setShowJobMap] = useState(false);
-
+    const { area: jobArea, address: jobAddress, latitude: jobLatitude, longitude: jobLongitude } = jobContext;
     useEffect(() => {
         if (!repairer) return;
-        setJobArea((repairer.repairer_profile?.service_areas || []).includes(jobContext.area) ? jobContext.area : '');
-        setJobAddress(jobContext.address || '');
-        setJobLatitude(jobContext.latitude ?? null);
-        setJobLongitude(jobContext.longitude ?? null);
-        setShowJobMap(false);
-        setDate(jobContext.date || '');
+        setDate(jobContext.date >= manilaDateInput() ? jobContext.date : '');
         setTime(jobContext.time || '');
-    }, [repairer?.repairer_profile?.id]);
+        setSubmitError('');
+    }, [repairer?.repairer_profile?.id, jobLatitude, jobLongitude]);
 
     const hasJobPin = jobLatitude != null && jobLongitude != null;
-    const matchesSuggestedPin = hasJobPin && jobArea === jobContext.area
-        && jobLatitude === jobContext.latitude && jobLongitude === jobContext.longitude;
-    const distance = matchesSuggestedPin ? repairer?.suggestion?.distance_km ?? null : null;
-    const availabilities = repairer?.repairer_profile?.availabilities || [];
+    const distance = repairer?.suggestion?.distance_km ?? null;
+    const providerId = repairer?.repairer_profile?.id;
+    const minimumDate = manilaDateInput();
+    const preferredTime = date === jobContext.date ? jobContext.time : '';
+    const slotUrl = providerId && date && date >= minimumDate && jobArea && hasJobPin && serviceType
+        ? `/providers/${providerId}/booking-slots` : null;
+    const resultKey = slotUrl ? JSON.stringify([slotUrl, date, preferredTime, serviceType, jobArea, jobLatitude, jobLongitude, retry]) : null;
+    const currentResult = slotResult?.key === resultKey ? slotResult : null;
+    const availableSlots = currentResult?.slots ?? [];
+    const dateError = date && date < minimumDate ? 'Choose today or a future date in Philippine time.' : '';
 
-    // HANDLERS
-    const handleDateChange = (e) => {
-        const selectedDate = e.target.value;
-        setError('');
-        setTime('');
-        if (!selectedDate) { setDate(''); return; }
-
-        const dateObj = new Date(selectedDate);
-        if (selectedDate < manilaNow().date) {
-            setError('You cannot select a date in the past.');
-            setDate(selectedDate);
+    useEffect(() => {
+        if (!slotUrl) {
+            setSlotResult(null);
             return;
         }
+        const controller = new AbortController();
+        window.axios.post(slotUrl, { date, service_type: serviceType, service_area: jobArea,
+            job_latitude: jobLatitude, job_longitude: jobLongitude, preferred_time: preferredTime || null,
+        }, { headers: { Accept: 'application/json' }, signal: controller.signal })
+            .then(({ data }) => {
+                if (!controller.signal.aborted) setSlotResult({ ...data, key: resultKey });
+            })
+            .catch(error => {
+                const message = Object.values(error.response?.data?.errors || {})[0]?.[0] || 'Could not load available times. Try again.';
+                if (!controller.signal.aborted) setSlotResult({ error: message, key: resultKey });
+            });
+        return () => controller.abort();
+    }, [slotUrl, resultKey]);
 
-        const dayIndex = dateObj.getUTCDay();
-        const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
-        const dayRule = availabilities.find(a => parseInt(a.day_of_week) === dayIndex);
-
-        if (!dayRule || !dayRule.is_active) {
-            setError(`Repairer is not available on ${dayName}s.`);
-            setDate(selectedDate);
-            return;
-        }
-        setDate(selectedDate);
-    };
-
-    const availableSlots = useMemo(() => {
-        if (!date || error) return [];
-        const dateObj = new Date(date);
-        const dayIndex = dateObj.getUTCDay();
-        const dayRule = availabilities.find(a => parseInt(a.day_of_week) === dayIndex);
-        if (!dayRule || !dayRule.is_active) return [];
-
-        const startTime = dayRule.start_time.slice(0, 5);
-        const endTime = dayRule.end_time.slice(0, 5);
-        const now = manilaNow();
-        const isToday = date === now.date;
-
-        const slots = [];
-        for (let h = 0; h < 24; h++) {
-            if (isToday && h <= now.hour) continue;
-            const hourString = h.toString().padStart(2, '0') + ':00';
-            if (hourString < startTime || hourString >= endTime) continue;
-            slots.push(hourString);
-        }
-        return slots;
-    }, [date, availabilities, error]);
+    function handleDateChange(event) {
+        const next = event.target.value;
+        setDate(next);
+        setTime(next === jobContext.date ? jobContext.time || '' : '');
+        setSubmitError('');
+    }
 
     const formatTime = (time24) => {
         const [hour, minute] = time24.split(':');
@@ -98,12 +67,12 @@ export default function BookingModal({ repairer, user, onClose, onConfirm, jobCo
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (error || submitting) return;
+        if (dateError || submitting || !availableSlots.includes(time)) return;
         if (jobLatitude == null || jobLongitude == null) { setSubmitError('Choose the job pin before sending the request.'); return; }
         setSubmitting(true);
         setSubmitError('');
         onConfirm({ date, time, notes, jobArea, jobAddress, jobLatitude, jobLongitude }, {
-            onError: message => setSubmitError(message),
+            onError: message => { setSubmitError(message); setRetry(value => value + 1); },
             onFinish: () => setSubmitting(false),
         });
     };
@@ -123,27 +92,26 @@ export default function BookingModal({ repairer, user, onClose, onConfirm, jobCo
                 </header>
                 <form onSubmit={handleSubmit} className="sl-booking-form p-4 sm:p-6 space-y-4 overflow-y-auto">
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2" htmlFor="booking-job-area">Job area</label>
-                            <select id="booking-job-area" required value={jobArea} onChange={event => setJobArea(event.target.value)} className="w-full rounded-xl border bg-white text-sm">
-                                <option value="">Choose a pilot area</option>
-                                {Object.entries(pilotAreas).filter(([slug]) => (repairer.repairer_profile?.service_areas || []).includes(slug)).map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}
-                            </select>
-                            <label className="mt-3 block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2" htmlFor="booking-job-address">Job address or landmark</label>
-                            <input id="booking-job-address" required maxLength={255} value={jobAddress} onChange={event => { setJobAddress(event.target.value); setJobLatitude(null); setJobLongitude(null); }} className="w-full rounded-xl border bg-white text-sm" placeholder="Where should the provider go?" />
-                            <p className="mt-1 text-xs text-gray-500">The assigned provider can view the job address and pin when you send the request.</p>
-                            {user?.location?.latitude != null && user?.location?.longitude != null && <button type="button" onClick={() => { setJobAddress(user.location.address || ''); setJobLatitude(Number(user.location.latitude)); setJobLongitude(Number(user.location.longitude)); setShowJobMap(true); }} className="mt-2 rounded-lg border border-[#cbdcf6] px-3 py-2 text-xs font-semibold text-[#0965e8]">Start from saved account location (edit pin)</button>}
-                            <button type="button" onClick={() => setShowJobMap(open => !open)} className="mt-2 ml-2 rounded-lg border border-[#cbdcf6] px-3 py-2 text-xs font-semibold text-[#0965e8]">{showJobMap ? 'Hide pin editor' : 'Edit job pin'}</button>
-                            {(!hasJobPin || showJobMap) && <div className="mt-3"><JobPinPicker latitude={jobLatitude} longitude={jobLongitude} accountLocation={user?.location} onChange={(lat, lng) => { setJobLatitude(lat); setJobLongitude(lng); setShowJobMap(true); }} /></div>}
-                            {!hasJobPin && <p role="status" className="mt-2 text-xs text-amber-800">Choose an exact job pin to send a booking request.</p>}
+                            <h4 className="text-sm font-bold">Confirmed job location</h4>
+                            <p className="mt-1 break-words text-sm">{jobAddress}</p>
+                            <p className="text-xs text-slate-700">{jobContext.areaLabel}</p>
+                            <button type="button" onClick={() => onChangeLocation({ date, time })} disabled={submitting} className="mt-2 min-h-11 rounded-lg border border-[#cbdcf6] px-3 text-sm font-semibold text-[#0753be]">Change Location</button>
                         </div>
                         <div>
                             <label htmlFor="booking-date" className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">Select Date</label>
-                            <input id="booking-date" type="date" required aria-invalid={Boolean(error)} min={new Date().toISOString().split('T')[0]} className={`w-full rounded-xl font-medium border-2 ${error ? 'border-red-500 text-red-600' : 'border-gray-200 focus:border-black'}`} value={date} onChange={handleDateChange} />
-                            {error && <p role="alert" className="text-red-800 text-xs mt-2 font-bold">{error}</p>}
+                            <input id="booking-date" type="date" required aria-invalid={Boolean(dateError)} min={minimumDate} className={`w-full rounded-xl font-medium border-2 ${dateError ? 'border-red-500 text-red-600' : 'border-gray-200 focus:border-black'}`} value={date} onChange={handleDateChange} />
+                            {dateError && <p role="alert" className="text-red-800 text-xs mt-2 font-bold">{dateError}</p>}
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Available Times</label>
-                            {!date ? (<p className="text-sm text-[var(--sl-text-muted)]">Please select a date first.</p>) : availableSlots.length === 0 ? (error ? null : <p className="text-sm text-red-800 italic">No available slots.</p>) : (<div className="grid grid-cols-4 gap-2">{availableSlots.map(slot => (<button key={slot} type="button" onClick={() => setTime(slot)} aria-pressed={time === slot} className="sl-slot px-1 text-xs">{formatTime(slot)}</button>))}</div>)}
+                            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-600">Available times · Philippine time</p>
+                            <p className="mb-2 text-xs text-slate-600">One-hour appointments</p>
+                            {!jobArea || !date ? <p className="text-sm">Choose a job area and date.</p>
+                                : !slotUrl ? null
+                                : !currentResult ? <p role="status" className="text-sm">Checking available times…</p>
+                                : currentResult.error ? <div className="text-sm"><p role="alert" className="text-red-800">{currentResult.error}</p><button type="button" onClick={() => setRetry(value => value + 1)} className="mt-2 font-semibold text-blue-800">Retry</button></div>
+                                : !currentResult.schedule_configured ? <p className="text-sm text-amber-900">This provider has no working hours set.</p>
+                                : !availableSlots.length ? <p className="text-sm text-amber-900">No available appointments on this date.</p>
+                                : <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{availableSlots.map(slot => <button key={slot} type="button" onClick={() => { setTime(slot); setSubmitError(''); }} aria-pressed={time === slot} className="sl-slot px-1 text-xs">{formatTime(slot)}</button>)}</div>}
                         </div>
                         <div>
                             <label htmlFor="booking-description" className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">Problem Description</label>
@@ -151,7 +119,7 @@ export default function BookingModal({ repairer, user, onClose, onConfirm, jobCo
                         </div>
                         <div className="pt-2">
                             {submitError && <p role="alert" className="text-sm text-red-700">{submitError}</p>}
-                            <button type="submit" disabled={!jobArea || !jobAddress.trim() || !hasJobPin || !date || !availableSlots.includes(time) || !!error || submitting} className="w-full py-4 bg-[#0965e8] text-white font-bold text-lg rounded-xl shadow-sm hover:bg-[#0753be] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"><span>{submitting ? 'Sending request…' : 'Send Request'}</span><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg></button>
+                            <button type="submit" disabled={!jobArea || !jobAddress.trim() || !hasJobPin || !date || !availableSlots.includes(time) || !!dateError || submitting} className="w-full py-4 bg-[#0965e8] text-white font-bold text-lg rounded-xl shadow-sm hover:bg-[#0753be] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"><span>{submitting ? 'Sending request…' : 'Send Request'}</span><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg></button>
                         </div>
                 </form>
             </div>

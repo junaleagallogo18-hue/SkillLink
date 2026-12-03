@@ -105,7 +105,7 @@ function CustomerHeader({ user, active, count, navigate, switchRole }) {
     </header>;
 }
 
-function ProviderSidebar({ user, active, count, navigate, switchRole, onSchedule, businessName }) {
+function ProviderSidebar({ user, active, count, navigate, switchRole, businessName }) {
     return <aside className="sl-provider-sidebar">
         <div>
             <Link href="/app" className="mb-7 block px-3"><SkillLinkLogo variant="light" className="mb-1 w-36" />
@@ -114,7 +114,6 @@ function ProviderSidebar({ user, active, count, navigate, switchRole, onSchedule
             <nav aria-label="Provider workspace navigation" className="grid gap-1.5">
                 {providerItems.map(([id, label, href, Icon], index) => <WorkspaceLink key={id} href={href} active={id === active}
                     onClick={navigate && index < 4 ? () => navigate(id) : undefined}
-                    disabled={onSchedule === false && ['jobs', 'chats'].includes(id)}
                     className="sl-provider-nav-item">
                     <Icon className="size-5 shrink-0" aria-hidden="true" />{label}
                     {id === 'notifications' && count > 0 && <span aria-label={count + ' unread'} className="ml-auto rounded-full bg-[#882830] px-2 py-0.5 text-xs text-white">{count}</span>}
@@ -142,11 +141,11 @@ export function ProviderHeading({ title, description, navigation }) {
     </>;
 }
 
-export default function DesktopWorkspace({ mode, user, active, count = 0, navigate, switchRole, onSchedule, businessName, children }) {
+export default function DesktopWorkspace({ mode, user, active, count = 0, navigate, switchRole, businessName, children }) {
     const provider = mode === 'provider';
     return <div className={provider ? 'sl-auth-surface sl-provider-workspace min-h-dvh' : 'sl-market sl-auth-surface'}>
         <div className={provider ? 'hidden md:block' : 'sl-workspace-header hidden md:block'}>
-            {provider ? <ProviderSidebar {...{ user, active, count, navigate, switchRole, onSchedule, businessName }} />
+            {provider ? <ProviderSidebar {...{ user, active, count, navigate, switchRole, businessName }} />
                 : <CustomerHeader {...{ user, active, count, navigate, switchRole }} />}
         </div>
         <div className="sl-workspace-body">{children}</div>
@@ -178,7 +177,7 @@ export function WorkspaceRoute({ children }) {
     const query = new URL(url, window.location.origin).searchParams;
     const section = query.get('section');
     const from = query.get('from');
-    const providerOnly = ['TesdaQualifications', 'Dashboard/Repairer/Availability'].includes(component)
+    const providerOnly = component === 'TesdaQualifications'
         || ['payment', 'gcash-qr', 'provider-profile'].includes(section);
     const requested = props.mode || query.get('mode') || (providerOnly ? 'provider' : props.participantRole)
         || (section === 'client-profile' || component === 'RepairerRegister' ? 'client' : 'provider');
@@ -186,7 +185,7 @@ export function WorkspaceRoute({ children }) {
         : requested === 'provider' && user.is_repairer ? 'provider' : 'client';
     const active = {
         PaymentHistory: 'payments', TesdaQualifications: 'qualifications',
-        'Dashboard/Repairer/Availability': 'schedule', 'Chat/TestChat': mode === 'provider' ? 'chats' : 'messages',
+        'Chat/TestChat': mode === 'provider' ? 'chats' : 'messages',
         Settings: ['payment', 'gcash-qr'].includes(section) && mode === 'provider' ? 'payments' : 'account', RepairerRegister: 'account',
         BookingDetails: from === 'payment-history' ? 'payments' : from === 'notifications' ? 'notifications'
             : ['desktop-messages', 'conversation'].includes(from) ? (mode === 'provider' ? 'chats' : 'messages') : mode === 'provider' ? 'jobs' : 'bookings',

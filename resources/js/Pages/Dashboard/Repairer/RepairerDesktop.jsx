@@ -1,10 +1,12 @@
+import WeeklyAvailabilityEditor from '../../../Components/WeeklyAvailabilityEditor';
+import CalendarConnectionCard from '../../../Components/CalendarConnectionCard';
 import { AccentIcon, BookingStatus, bookingTone } from '../../../Components/MobileUi';
 import { FiBriefcase, FiCheckCircle, FiInbox, FiXCircle } from 'react-icons/fi';
 import MessagingWorkspace from '../../Chat/MessagingWorkspace';
 import '../../../skilllink.css';
 import DesktopWorkspace, { ProviderHeading } from '../../../Layouts/DesktopWorkspace';
 import React, { useState, useEffect } from 'react';
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -77,18 +79,17 @@ export default function RepairerDesktop({
     notifications = [],
     unreadNotificationsCount = 0,
     onOpenNotification,
-    isGoogleConnected,
+    calendarStatus,
+    scheduleConfigured,
     onSwitchToCustomer,
     onApprove,
     onReject,
     onComplete
 }) {
     // --- STATE ---
-    const [isOnSchedule, setIsOnSchedule] = useState(schedule && schedule.some(day => day.is_active));
     const [activeTab, setActiveTab, , syncTab] = useMobileTab('jobs', { home: 'jobs', settings: 'jobs' });
     const { url } = usePage();
     const [selectedStatus, setSelectedStatus] = useState('pending');
-    const [scheduleSaved, setScheduleSaved] = useState(false);
 
     // MODAL STATE
     const [selectedJobId, setSelectedJobId] = useState(null);
@@ -111,30 +112,6 @@ export default function RepairerDesktop({
     }, [selectedJobId]);
     const setSelectedJob = job => setSelectedJobId(job?.id ?? null);
 
-    const { data, setData, put, processing, errors } = useForm({
-        schedule: (schedule && schedule.length > 0) ? schedule : []
-    });
-
-    const currentView = !isOnSchedule && isGoogleConnected && activeTab !== 'notifications' ? 'schedule' : activeTab;
-
-    // --- ACTIONS ---
-    const updateDay = (index, field, value) => {
-        setScheduleSaved(false);
-        setData('schedule', data.schedule.map((day, position) => position === index ? { ...day, [field]: value } : day));
-    };
-
-    const saveSchedule = () => {
-        setScheduleSaved(false);
-        put('/repairer/availability', {
-            preserveScroll: true,
-            onSuccess: () => {
-                const newStatus = data.schedule.some(day => day.is_active);
-                setIsOnSchedule(newStatus);
-                setScheduleSaved(true);
-            }
-        });
-    };
-
     const handleOpenChat = (bookingId) => {
         router.visit(`/test-chat/${bookingId}`);
     };
@@ -147,7 +124,6 @@ export default function RepairerDesktop({
         setSelectedJob(null);
     };
 
-    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     // --- 3. SUB-COMPONENTS ---
 
@@ -254,9 +230,9 @@ export default function RepairerDesktop({
                                 <div>
                                     <p className="text-[10px] text-gray-400 font-bold uppercase">Scheduled Date</p>
                                     <p className="font-bold text-[#172335] text-lg">
-                                        {new Date(job.scheduled_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                                        {formatManilaSchedule(job.scheduled_at, { weekday: 'short', month: 'short', day: 'numeric' })}
                                         <span className="text-gray-400 text-sm mx-2">|</span>
-                                        {new Date(job.scheduled_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                                        {formatManilaSchedule(job.scheduled_at, { hour: 'numeric', minute: '2-digit' })}
                                     </p>
                                 </div>
                             </div>
@@ -357,68 +333,32 @@ export default function RepairerDesktop({
         </section>
     </>;
 
-    // 4. SCHEDULE VIEW
     const schedulePanel = (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_clamp(16rem,32%,29rem)]">
-             <div data-tone="indigo" className="sl-surface-card sl-semantic-card p-5 rounded-xl h-fit order-last">
-                <h3 className="font-bold text-lg mb-2 text-[#172335]">Calendar Sync</h3>
-                <p className="text-sm text-gray-500 mb-6">Weekly availability is saved in SkillLink. Connect Calendar to add accepted bookings to Google Calendar; this does not block busy times automatically.</p>
-                {isGoogleConnected ? (
-                    <div className="flex items-center gap-2 text-green-700 font-bold bg-green-50 p-3 rounded-lg"><span>✓</span> Google Calendar Connected</div>
-                ) : (
-                    <a href="/auth/calendar/connect" className="block w-full text-center bg-[#0965e8] text-white py-2 rounded-lg font-bold hover:bg-[#0753be]">Connect Google Calendar</a>
-                )}
-            </div>
-            <div className="sl-surface-card rounded-xl overflow-hidden">
-                <div className="p-5 border-b border-[var(--sl-border)] bg-[var(--sl-planner)] flex justify-between items-center">
-                    <h3 className="font-bold text-lg text-[#172335]">Weekly Availability</h3>
-                    {processing && <span className="text-xs text-[#0965e8] animate-pulse">Saving...</span>}
-                </div>
-                <div className="divide-y divide-[#faf9f6]">
-                    {data.schedule.map((day, index) => (
-                        <div key={day.day_of_week} className="p-4 flex items-center justify-between hover:bg-[#f4f6f8] transition-colors">
-                            <div className="flex items-center gap-4 w-1/3">
-                                <input type="checkbox" aria-label={DAYS[day.day_of_week] + ' available'} checked={day.is_active} onChange={(e) => updateDay(index, 'is_active', e.target.checked)} className="w-5 h-5 rounded text-[#172335] focus:ring-[#0965e8] border-gray-300 cursor-pointer"/>
-                                <span className={`font-bold ${day.is_active ? 'text-[#172335]' : 'text-gray-400'}`}>{DAYS[day.day_of_week]}</span>
-                            </div>
-                            <div className="flex-1 flex justify-end">
-                                {day.is_active ? (
-                                    <div className="flex items-center gap-3">
-                                        <input type="time" aria-label={DAYS[day.day_of_week] + ' start time'} value={day.start_time} onChange={(e) => updateDay(index, 'start_time', e.target.value)} className="bg-white border border-[var(--sl-border)] rounded-lg text-sm px-3 py-2 text-[#172335]"/>
-                                        <span className="text-gray-400 font-bold">-</span>
-                                        <input type="time" aria-label={DAYS[day.day_of_week] + ' end time'} value={day.end_time} onChange={(e) => updateDay(index, 'end_time', e.target.value)} className="bg-white border border-[var(--sl-border)] rounded-lg text-sm px-3 py-2 text-[#172335]"/>
-                                    </div>
-                                ) : (<span className="text-sm text-gray-400 italic py-2">Unavailable</span>)}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-                <div className="p-6 bg-[#f4f6f8] border-t border-[var(--sl-border)]">
-                    {scheduleSaved && <p role="status" className="mb-2 text-sm font-semibold text-green-800">Availability saved.</p>}
-                    {Object.keys(errors).length > 0 && <p role="alert" className="mb-2 text-sm font-semibold text-red-800">{Object.values(errors)[0]}</p>}
-                    <button onClick={saveSchedule} disabled={processing} className="w-full bg-[#0965e8] text-white py-3 rounded-xl font-bold shadow-sm hover:bg-[#0753be] disabled:opacity-50 transition-all transform active:scale-95">
-                        {processing ? 'Saving...' : (isOnSchedule ? 'Update Availability' : 'Set Schedule & Go Online')}
-                    </button>
-                </div>
-            </div>
+            <WeeklyAvailabilityEditor schedule={schedule} />
+            <CalendarConnectionCard status={calendarStatus} />
         </div>
     );
 
     // --- MAIN LAYOUT ---
     return (
-        <DesktopWorkspace mode="provider" user={user} active={currentView}
-            count={unreadNotificationsCount} businessName={profile?.business_name} onSchedule={isOnSchedule}
+        <DesktopWorkspace mode="provider" user={user} active={activeTab}
+            count={unreadNotificationsCount} businessName={profile?.business_name}
             switchRole={onSwitchToCustomer} navigate={setActiveTab}>
             <JobDetailsModal job={selectedJob} onClose={() => setSelectedJob(null)} />
-            <main className={currentView === 'chats' ? 'sl-provider-content sl-provider-messages' : 'sl-provider-content'}>
-                <ProviderHeading title={{ jobs: 'Jobs', chats: 'Messages', notifications: 'Notifications', schedule: 'Schedule' }[currentView] || 'Jobs'}
-                    description={{ jobs: 'Review incoming requests and manage your service bookings.', notifications: 'Booking, message, and payment updates.', schedule: 'Set when customers can request your services.' }[currentView]} />
-                {currentView === 'jobs' && jobPanel}
+            <main className={activeTab === 'chats' ? 'sl-provider-content sl-provider-messages' : 'sl-provider-content'}>
+                <ProviderHeading title={{ jobs: 'Jobs', chats: 'Messages', notifications: 'Notifications', schedule: 'Schedule' }[activeTab] || 'Jobs'}
+                    description={{ jobs: 'Review incoming requests and manage your service bookings.', notifications: 'Booking, message, and payment updates.', schedule: 'Set when customers can request your services.' }[activeTab]} />
+                {activeTab === 'jobs' && !scheduleConfigured && <section className="sl-surface-card mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
+                    <p className="text-sm">Set working hours to start receiving new booking requests.</p>
+                    <button type="button" onClick={() => setActiveTab('schedule')} className="sl-tone-action">Set Up Availability</button>
+                </section>}
+                {activeTab === 'jobs' && jobPanel}
 
-                {currentView === 'chats' && <MessagingWorkspace conversations={conversations} currentUser={user}
+                {activeTab === 'chats' && <MessagingWorkspace conversations={conversations} currentUser={user}
                     detailsHref={id => `/bookings/${id}?from=desktop-messages&mode=provider`} />}
-                {currentView === 'notifications' && <div className="sl-provider-inbox sl-surface-card rounded-xl p-3"><NotificationsView notifications={notifications} onOpen={onOpenNotification} /></div>}
-                {currentView === 'schedule' && schedulePanel}
+                {activeTab === 'notifications' && <div className="sl-provider-inbox sl-surface-card rounded-xl p-3"><NotificationsView notifications={notifications} onOpen={onOpenNotification} /></div>}
+                {activeTab === 'schedule' && schedulePanel}
             </main>
         </DesktopWorkspace>
     );

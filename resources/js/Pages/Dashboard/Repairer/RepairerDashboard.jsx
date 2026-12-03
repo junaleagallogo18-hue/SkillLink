@@ -8,7 +8,8 @@ export default function RepairerDashboard({
     profile, 
     jobs: initialJobs, 
     schedule,
-    isGoogleConnected,
+    calendarStatus,
+    scheduleConfigured,
     onSwitchToCustomer,
     conversations = [],
     notifications = [],
@@ -73,7 +74,7 @@ export default function RepairerDashboard({
                     profile={profile} 
                     jobs={jobs}
                     schedule={schedule}
-                    isGoogleConnected={isGoogleConnected}
+                    calendarStatus={calendarStatus} scheduleConfigured={scheduleConfigured}
                     conversations={conversations}
                     notifications={notifications}
                     unreadNotificationsCount={unreadNotificationsCount}
@@ -99,7 +100,7 @@ export default function RepairerDashboard({
                     profile={profile} 
                     jobs={jobs} 
                     schedule={schedule} 
-                    isGoogleConnected={isGoogleConnected}
+                    calendarStatus={calendarStatus} scheduleConfigured={scheduleConfigured}
                     conversations={conversations}
                     notifications={notifications}
                     unreadNotificationsCount={unreadNotificationsCount}

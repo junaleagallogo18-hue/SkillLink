@@ -1,12 +1,14 @@
 import '../../skilllink.css';
 import React, { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
-import RepairerFormFields from '@/Components/RepairerFormFields';
+import { FiArrowLeft } from 'react-icons/fi';
+import RepairerFormFields, { ServiceCoverageFields } from '@/Components/RepairerFormFields';
 import LocationPicker from '@/Components/LocationPicker';
 import SkillLinkLogo from '@/Components/SkillLinkLogo';
 
-export default function OnboardingProfile({ auth, availableSkills }) {
+export default function OnboardingProfile({ auth, availableSkills, pilotAreas }) {
     const [step, setStep] = useState(1);
+    const cancellation = useForm({});
 
     const { data, setData, post, processing, errors } = useForm({
         // Basics
@@ -23,12 +25,11 @@ export default function OnboardingProfile({ auth, availableSkills }) {
         // Repairer Specifics
         business_name: '',
         skills: [],
+        service_areas: [],
         bio: '',
     });
 
-    // --- HANDLERS ---
-
-    // 1. NEW: Handle updates from the Map Picker
+    // Keep the confirmed pin when moving between steps.
     const handleLocationChange = (locData) => {
         setData(prev => ({
             ...prev,
@@ -43,47 +44,54 @@ export default function OnboardingProfile({ auth, availableSkills }) {
         setStep(2);
     };
 
-    const handleStep2Submit = (e) => {
-        e.preventDefault();
+    const [stepError, setStepError] = useState('');
+    const locationFields = (
+        <div>
+            <p className="mb-1 text-sm font-medium text-gray-700">Saved location</p>
+            <LocationPicker initialLat={data.latitude} initialLng={data.longitude} onLocationChange={handleLocationChange} />
+            <input aria-label="Saved location address" type="text" value={data.location} readOnly
+                className="mt-2 block w-full rounded-lg border-gray-300 bg-gray-100 text-xs text-gray-600"
+                placeholder="Location address will appear here…" />
+            {[errors.location, errors.latitude, errors.longitude].filter(Boolean).map(error => <p key={error} role="alert" className="mt-1 text-xs text-red-700">{error}</p>)}
+        </div>
+    );
 
-        // Validation: Ensure they actually have a location
-        if (!data.latitude) {
-            alert("Please wait for the map to locate you, or drag the pin to your location.");
+    function finishProfile() {
+        if (data.latitude == null || data.longitude == null || !data.location.trim()) {
+            setStepError('Set the location pin and wait for its address before continuing.');
             return;
         }
-
-        if (data.is_repairer) {
-            setStep(3);
-        } else {
-            post('/onboarding/complete');
+        if (data.is_repairer && !data.service_areas.length) {
+            setStepError('Select at least one service area.');
+            return;
         }
-    };
-
-    const handleFinalSubmit = (e) => {
-    e.preventDefault();
-
-    // Check if skills are selected (optional, but good practice)
-    if (data.skills.length === 0) {
-        alert("Please select at least one skill.");
-        return;
+        post('/onboarding/complete', {
+            onError: validation => {
+                if (validation.name || validation.gender || validation.date_of_birth) setStep(2);
+                else if (validation.business_name || validation.bio || Object.keys(validation).some(key => key.startsWith('skills'))) setStep(3);
+            },
+        });
     }
 
-    post('/onboarding/complete', {
-        // Adding onSuccess confirms the client side sees the successful response.
-        onSuccess: () => {
-             // If a redirect is successful, this code is usually skipped,
-             // but if the backend sends a 200 response with a new page,
-             // it should handle it. Since we expect a redirect, this is mainly for debugging.
-             console.log("Submission successful, redirecting...");
-        },
-        onError: (errors) => {
-             // If errors happen, this logs them.
-             console.error("Submission failed:", errors);
-        },
-    });
-};
+    function submitPersonal(event) {
+        event.preventDefault();
+        setStepError('');
+        if (data.is_repairer) setStep(3);
+        else finishProfile();
+    }
+
+    function submitBusiness(event) {
+        event.preventDefault();
+        if (!data.business_name.trim() || !data.skills.length) {
+            setStepError('Enter your business name and select at least one service.');
+            return;
+        }
+        setStepError('');
+        setStep(4);
+    }
 
     const goBack = () => {
+        setStepError('');
         setStep(step - 1);
     };
 
@@ -91,16 +99,27 @@ export default function OnboardingProfile({ auth, availableSkills }) {
         <div className="skilllink-screen sl-auth-surface min-h-screen flex flex-col items-center justify-center py-12 px-4 font-sans">
             <Head title="Welcome to SkillLink" />
             <SkillLinkLogo className="mb-6 w-36" />
+            <button
+                type="button"
+                onClick={() => cancellation.post('/onboarding/cancel')}
+                disabled={processing || cancellation.processing}
+                className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#d0d9e5] bg-white px-4 text-sm font-semibold text-[#1553ab] hover:bg-[#e8f1ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0965e8] disabled:opacity-50"
+            >
+                <FiArrowLeft aria-hidden="true" />
+                {cancellation.processing ? 'Signing out…' : 'Back to Sign In'}
+            </button>
 
             {/* PROGRESS INDICATOR */}
-            <div className="mb-8 flex items-center space-x-2 text-sm font-medium text-gray-400">
+            <div className="mb-8 flex flex-wrap items-center justify-center gap-2 text-sm font-medium text-gray-500">
                 <span className={step >= 1 ? "text-[#0965e8]" : ""}>Role</span>
                 <span>&rarr;</span>
                 <span className={step >= 2 ? "text-[#0965e8]" : ""}>Personal</span>
                 {data.is_repairer && (
                     <>
                         <span>&rarr;</span>
-                        <span className={step === 3 ? "text-[#0965e8]" : ""}>Business</span>
+                        <span className={step >= 3 ? "text-[#0965e8]" : ""}>Business</span>
+                        <span>&rarr;</span>
+                        <span className={step === 4 ? "text-[#0965e8]" : ""}>Location</span>
                     </>
                 )}
             </div>
@@ -143,7 +162,7 @@ export default function OnboardingProfile({ auth, availableSkills }) {
                             <h2 className="text-2xl font-bold text-gray-900">Tell us about yourself</h2>
                         </div>
 
-                        <form onSubmit={handleStep2Submit} className="space-y-5">
+                        <form onSubmit={submitPersonal} className="space-y-5">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Full Name</label>
                                 <input
@@ -188,32 +207,13 @@ export default function OnboardingProfile({ auth, availableSkills }) {
 
                             </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
-
-                                    {/* 1. MAP PICKER COMPONENT */}
-                                    <LocationPicker
-                                        initialLat={data.latitude}
-                                        initialLng={data.longitude}
-                                        onLocationChange={handleLocationChange}
-                                    />
-
-                                    {/* 2. READ-ONLY ADDRESS DISPLAY */}
-                                    <input
-                                        type="text"
-                                        value={data.location}
-                                        readOnly // User changes this by dragging the pin, not typing
-                                        className="mt-2 block w-full rounded-lg border-gray-300 shadow-sm bg-gray-100 text-gray-600 text-xs"
-                                        placeholder="Location address will appear here..."
-                                    />
-
-                                    {errors.location && <p className="text-red-500 text-xs mt-1">{errors.location}</p>}
-                                </div>
+                            {!data.is_repairer && locationFields}
+                            {stepError && <p role="alert" className="text-sm text-red-800">{stepError}</p>}
 
                             <div className="pt-4">
                                 <button
                                     type="submit"
-                                    disabled={processing}
+                                    disabled={processing || cancellation.processing}
                                     className={`w-full py-3 px-4 text-white font-bold rounded-lg shadow-sm transition-transform transform active:scale-95 disabled:opacity-50 ${data.is_repairer ? 'bg-[#0965e8] hover:bg-[#0753be]' : 'bg-[#0965e8] hover:bg-blue-700'}`}
                                 >
                                     {data.is_repairer ? 'Next' : 'Finish Setup'}
@@ -233,19 +233,35 @@ export default function OnboardingProfile({ auth, availableSkills }) {
                             <h2 className="text-2xl font-bold text-gray-900">Business Profile</h2>
                         </div>
 
-                        <form onSubmit={handleFinalSubmit} className="space-y-5">
+                        <form onSubmit={submitBusiness} className="space-y-5">
                             <RepairerFormFields
                                 data={data}
                                 setData={setData}
                                 errors={errors}
                                 availableSkills={availableSkills}
+                                includeCoverage={false}
                             />
 
+                            {stepError && <p role="alert" className="text-sm text-red-800">{stepError}</p>}
                             <div className="pt-4">
-                                <button type="submit" className="w-full py-3 bg-[#0965e8] text-white font-bold rounded-lg">
-                                    Complete Registration
+                                <button type="submit" disabled={processing || cancellation.processing} className="w-full py-3 bg-[#0965e8] text-white font-bold rounded-lg disabled:opacity-50">
+                                    Continue to Location
                                 </button>
                             </div>
+                        </form>
+                    </div>
+                )}
+                {step === 4 && data.is_repairer && (
+                    <div className="sl-surface-card mx-auto max-w-lg rounded-xl p-5 sm:p-8">
+                        <button type="button" onClick={goBack} className="mb-4 text-sm font-semibold text-[#0753be]">← Back to Business Profile</button>
+                        <h2 className="mb-5 text-2xl font-bold">Service location and coverage</h2>
+                        <form onSubmit={event => { event.preventDefault(); setStepError(''); finishProfile(); }} className="space-y-5">
+                            {locationFields}
+                            <ServiceCoverageFields {...{ data, setData, errors, pilotAreas }} />
+                            {stepError && <p role="alert" className="text-sm text-red-800">{stepError}</p>}
+                            <button type="submit" disabled={processing || cancellation.processing} className="w-full rounded-lg bg-[#0965e8] px-4 py-3 font-bold text-white disabled:opacity-50">
+                                {processing ? 'Saving…' : 'Save and Continue'}
+                            </button>
                         </form>
                     </div>
                 )}

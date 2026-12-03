@@ -19,6 +19,8 @@ function MapCenter({ center }) {
 }
 
 export default function JobPinPicker({ latitude, longitude, accountLocation, onChange }) {
+    const [tileError, setTileError] = React.useState(false);
+    const [tileVersion, setTileVersion] = React.useState(0);
     const lat = Number(latitude);
     const lng = Number(longitude);
     const hasPin = latitude !== null && latitude !== '' && longitude !== null && longitude !== '' && Number.isFinite(lat) && Number.isFinite(lng);
@@ -29,11 +31,13 @@ export default function JobPinPicker({ latitude, longitude, accountLocation, onC
         <p className="mb-2 text-xs text-[#647084]">{hasPin ? 'Drag the pin or tap the map to adjust this job location.' : accountLocation?.latitude != null && accountLocation?.longitude != null ? 'Map centered on your saved account location. Tap to choose the job pin; it is not selected automatically.' : 'Tap the map to choose this job’s pin.'}</p>
         <div className="h-48 overflow-hidden rounded-xl border border-[#e3e8ef]">
             <MapContainer center={center} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom={false}>
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
+                <TileLayer key={tileVersion} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+                    eventHandlers={{ tileerror: () => setTileError(true) }} />
                 <PinClick onChange={onChange} />
                 <MapCenter center={center} />
                 {hasPin && <Marker position={[lat, lng]} icon={icon} draggable eventHandlers={{ dragend: event => { const point = event.target.getLatLng(); onChange(point.lat, point.lng); } }} />}
             </MapContainer>
         </div>
+        {tileError && <p role="status" className="mt-2 text-sm text-amber-900">Some map tiles could not load. You can enter coordinates below. <button type="button" className="underline" onClick={() => { setTileError(false); setTileVersion(value => value + 1); }}>Retry map</button></p>}
     </div>;
 }

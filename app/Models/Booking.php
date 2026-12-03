@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Booking extends Model
 {
+    protected $hidden = ['google_calendar_export_key'];
+
   use HasFactory;
 
   protected $fillable = [

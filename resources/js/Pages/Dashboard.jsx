@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Head, router } from '@inertiajs/react'; 
 import MobileDashboard from './Dashboard/MobileDashboard'; 
 import DesktopDashboard from './Dashboard/DesktopDashboard';
@@ -6,6 +6,9 @@ import BookingModal from '../Components/BookingModal';
 import RepairerDashboard from './Dashboard/Repairer/RepairerDashboard';
 import { filterProvidersByCategory } from './Dashboard/catalog';
 import { applyConversationEvent, sortConversations } from './Dashboard/conversationState';
+
+// Keep the active draft through Inertia history restores without putting a job pin in browser history or storage.
+let discoveryDraft;
 
 export default function Dashboard({ 
     auth, 
@@ -19,7 +22,8 @@ export default function Dashboard({
     jobs = [], 
     schedule = [],
     repairers = [], 
-    isGoogleConnected = false,
+    calendarStatus,
+    scheduleConfigured,
     conversations = [],
     notifications = [],
     unreadNotificationsCount = 0,
@@ -40,12 +44,29 @@ export default function Dashboard({
         const timer = window.setTimeout(() => setBookingFeedback(''), 5000);
         return () => window.clearTimeout(timer);
     }, [bookingFeedback]);
-    const [selectedCategory, setSelectedCategory] = useState(null);
-    const [jobContext, setJobContext] = useState({ area: '', address: '', latitude: null, longitude: null, date: '', time: '' });
+    const restoredDraft = discoveryDraft?.userId === user.user_id ? discoveryDraft : null;
+    const [selectedCategory, setSelectedCategory] = useState(() => {
+        const slug = new URLSearchParams(window.location.search).get('service');
+        return serviceCategories.find(category => category.slug === slug) ?? null;
+    });
+    const [qualificationFilter, setQualificationFilter] = useState(restoredDraft?.qualificationFilter ?? 'all');
+    const [locationEdit, setLocationEdit] = useState(0);
+    const [locationRevision, setLocationRevision] = useState(0);
+    const editingBooking = useRef(null);
+    const resumeBooking = useRef(null);
+    const [jobContext, setJobContext] = useState(restoredDraft?.jobContext ?? { area: '', address: '', latitude: null, longitude: null, date: '', time: '' });
     const [suggestedProviders, setSuggestedProviders] = useState([]);
     const [suggestionsLoading, setSuggestionsLoading] = useState(false);
     const [suggestionsError, setSuggestionsError] = useState('');
     const [conversationSummaries, setConversationSummaries] = useState(() => sortConversations(conversations));
+
+    useEffect(() => {
+        discoveryDraft = { userId: user.user_id, jobContext, qualificationFilter };
+    }, [user.user_id, jobContext, qualificationFilter]);
+
+    useEffect(() => () => {
+        if (window.location.pathname !== '/app') discoveryDraft = undefined;
+    }, []);
 
     useEffect(() => setConversationSummaries(sortConversations(conversations)), [conversations]);
 
@@ -57,29 +78,31 @@ export default function Dashboard({
             return;
         }
         const controller = new AbortController();
-        const params = new URLSearchParams({ category: selectedCategory.slug, area: jobContext.area });
-        if (jobContext.latitude != null && jobContext.longitude != null) {
-            params.set('latitude', String(jobContext.latitude));
-            params.set('longitude', String(jobContext.longitude));
-        }
-        if (jobContext.date && jobContext.time) params.set('scheduled_at', `${jobContext.date} ${jobContext.time}`);
+        const data = { category: selectedCategory.slug, area: jobContext.area, qualification: qualificationFilter,
+            latitude: jobContext.latitude, longitude: jobContext.longitude };
+        if (jobContext.date && jobContext.time) data.scheduled_at = `${jobContext.date} ${jobContext.time}`;
         setSuggestedProviders([]);
         setSuggestionsLoading(true);
         setSuggestionsError('');
-        fetch(`/provider-suggestions?${params}`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal })
-            .then(async response => {
-                if (response.status === 422) {
-                    const validation = await response.json();
-                    throw new Error(Object.values(validation.errors || {})[0]?.[0] || 'Check the job area and requested time.');
+        window.axios.post('/provider-suggestions', data, { headers: { Accept: 'application/json' }, signal: controller.signal })
+            .then(({ data }) => {
+                if (controller.signal.aborted) return;
+                setSuggestedProviders(data.providers || []);
+                if (resumeBooking.current) {
+                    const provider = data.providers?.find(row => row.repairer_profile.id === resumeBooking.current);
+                    resumeBooking.current = null;
+                    if (provider) setSelectedRepairer(provider);
+                    else setBookingFeedback('The previous provider is unavailable for this location or filter. Choose a provider from the updated results.');
                 }
-                if (!response.ok) throw new Error('Could not load suggested providers. Please try again.');
-                return response.json();
             })
-            .then(result => setSuggestedProviders(result.providers || []))
-            .catch(error => { if (error.name !== 'AbortError') setSuggestionsError(error.message); })
+            .catch(error => {
+                if (controller.signal.aborted) return;
+                resumeBooking.current = null;
+                setSuggestionsError(Object.values(error.response?.data?.errors || {})[0]?.[0] || 'Could not load suggested providers. Try changing the location or filters.');
+            })
             .finally(() => { if (!controller.signal.aborted) setSuggestionsLoading(false); });
         return () => controller.abort();
-    }, [selectedCategory?.slug, jobContext.area, jobContext.latitude, jobContext.longitude, jobContext.date, jobContext.time]);
+    }, [selectedCategory?.slug, qualificationFilter, jobContext.area, jobContext.latitude, jobContext.longitude, jobContext.date, jobContext.time, locationRevision]);
 
     useEffect(() => {
         let refreshing = false;
@@ -151,6 +174,23 @@ export default function Dashboard({
         router.post(`/notifications/${id}/open`, { mode: isWorkMode ? 'provider' : 'client' });
     };
 
+    const confirmLocation = location => {
+        const booking = editingBooking.current;
+        resumeBooking.current = booking?.providerId ?? null;
+        editingBooking.current = null;
+        setSuggestedProviders([]);
+        setSuggestionsError('');
+        setSuggestionsLoading(true);
+        setJobContext(previous => ({ ...previous, ...location, ...(booking?.date ? { date: booking.date, time: booking.time } : {}) }));
+        setLocationRevision(value => value + 1);
+    };
+
+    const changeBookingLocation = ({ date, time }) => {
+        editingBooking.current = { providerId: selectedRepairer?.repairer_profile?.id, date, time };
+        setSelectedRepairer(null);
+        setLocationEdit(value => value + 1);
+    };
+
     const handleRepairerSelect = (repairerOrService) => {
         setSelectedRepairer(repairerOrService);
     };
@@ -159,15 +199,16 @@ export default function Dashboard({
         setSelectedRepairer(null); 
     };
 
+    const serviceType = (selectedCategory || serviceCategories.find(category =>
+        selectedRepairer?.repairer_profile?.skills?.some(skill => skill.slug === category.slug)))?.name;
+
     const handleBookingConfirm = (bookingDetails, callbacks = {}) => {
         if (!selectedRepairer) return;
 
         const profileData = selectedRepairer.repairer_profile; 
         const realProfileId = profileData?.id;
         
-        const offeredCategory = selectedCategory || serviceCategories.find(category =>
-            profileData?.skills?.some(skill => skill.slug === category.slug));
-        const serviceType = offeredCategory?.name;
+
 
         if (!realProfileId || !serviceType) {
             callbacks.onError?.('Choose a provider with an active service category.');
@@ -214,8 +255,13 @@ export default function Dashboard({
         pilotAreas,
         jobContext,
         onJobContextChange: setJobContext,
+        onConfirmLocation: confirmLocation,
+        onCancelLocationEdit: () => { editingBooking.current = null; },
+        locationEdit,
         suggestionsLoading,
         suggestionsError,
+        qualificationFilter,
+        onQualificationFilterChange: setQualificationFilter,
         selectedCategory,
         onSelectCategory: setSelectedCategory,
         
@@ -237,7 +283,8 @@ export default function Dashboard({
                 profile={profile} 
                 jobs={jobs}
                 schedule={schedule}
-                isGoogleConnected={isGoogleConnected}
+                calendarStatus={calendarStatus}
+                scheduleConfigured={scheduleConfigured}
                 conversations={conversationSummaries}
                 notifications={notifications}
                 unreadNotificationsCount={unreadNotificationsCount}
@@ -264,11 +311,11 @@ export default function Dashboard({
             
             <BookingModal 
                 repairer={selectedRepairer} 
-                user={user}
+                serviceType={serviceType}
                 onClose={handleCloseModal}
                 onConfirm={handleBookingConfirm}
                 jobContext={jobContext}
-                pilotAreas={pilotAreas}
+                onChangeLocation={changeBookingLocation}
             />
         </>
     );

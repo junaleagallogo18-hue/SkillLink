@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import LocationPicker from './LocationPicker';
+import { ServiceQualificationBadge } from './ServiceQualification';
 import RepairerFormFields from './RepairerFormFields';
 
-export default function ProfileEditor({ role, user, location, profile, availableSkills = [], desktopSections = false }) {
+export default function ProfileEditor({ role, user, location, profile, availableSkills = [], desktopSections = false, serviceQualifications = [] }) {
     const provider = role === 'provider';
     const { pilotAreas = {} } = usePage().props;
     const [feedback, setFeedback] = useState('');
@@ -33,6 +34,16 @@ export default function ProfileEditor({ role, user, location, profile, available
     const updateLocation = value => form.setData(current => ({ ...current, location: value.address, latitude: value.lat, longitude: value.lng }));
 
     return <>
+    {provider && <section className="my-4 space-y-3 rounded-xl border border-[var(--sl-border)] bg-[var(--sl-card)] p-4">
+        <h3 className="font-bold">Qualifications by registered service</h3>
+        {serviceQualifications.length > 0 && <ul className="grid gap-2 sm:grid-cols-2">
+            {serviceQualifications.map(service => <li key={service.id} className="grid min-w-0 gap-1 rounded-lg border border-slate-200 p-2">
+                <strong className="text-sm">{service.name}</strong>
+                <ServiceQualificationBadge status={service.status} titles={service.titles} />
+            </li>)}
+        </ul>}
+        <Link href="/provider/tesda-qualifications" className="text-sm font-semibold text-[#1553ab] underline">Manage TESDA qualifications</Link>
+    </section>}
     <form onSubmit={event => { event.preventDefault(); if (form.processing) return; setFeedback(''); setSaveError(''); form.put(provider ? '/settings/provider-profile' : '/settings/profile', { preserveScroll: true, onSuccess: () => provider ? setShowSaveConfirmation(true) : setFeedback('Profile saved.'), onError: errors => setSaveError(Object.values(errors)[0] || 'Could not save your profile. Check the highlighted fields and try again.') }); }} className={provider ? 'space-y-5' : 'mt-5 space-y-4 border-t border-gray-100 pt-5'}>
         {!provider && <h3 className="hidden text-lg font-semibold text-[#172335] sm:block">Edit account profile</h3>}
         <div className="sm:hidden text-sm text-gray-600">{provider && <p>{user?.name}</p>}<p className="break-words">{user?.email}</p></div>

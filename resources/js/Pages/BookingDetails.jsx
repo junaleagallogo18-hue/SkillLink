@@ -1,3 +1,4 @@
+import { formatManilaSchedule } from '../manilaTime';
 import '../skilllink.css';
 import React, { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -15,9 +16,9 @@ const backLabels = new Map([
     ['desktop-messages', 'Messages'],
     ['conversation', 'Conversation'],
 ]);
-const paymentProps = ['booking', 'hasGcashQr', 'workspaceUnread'];
+const paymentProps = ['booking', 'hasGcashQr', 'workspaceUnread', 'calendarStatus'];
 
-export default function BookingDetails({ booking, participantRole, customerName, hasGcashQr, serviceLocation, providerLocation, distanceKm, isGoogleConnected }) {
+export default function BookingDetails({ booking, participantRole, customerName, hasGcashQr, serviceLocation, providerLocation, distanceKm, calendarStatus, appointmentEnd }) {
     const desktop = useDesktopViewport();
     const { url, props: { auth } } = usePage();
     const returnQuery = new URL(url, window.location.origin).searchParams;
@@ -105,7 +106,8 @@ export default function BookingDetails({ booking, participantRole, customerName,
                     </div>
                     {!providerDesktop && <h1 className="mt-2 text-2xl font-semibold">{booking.service_type}</h1>}
                     {providerDesktop && !client && <p className="mt-2 text-sm"><strong>Customer</strong> · {customerName || 'Name unavailable'}</p>}
-                        <p className="mt-2 text-sm text-[#647084]">{booking.repairer_profile?.business_name || 'Service provider'} · {new Date(booking.scheduled_at).toLocaleString()}</p>
+                        <p className="mt-2 text-sm text-[#647084]">{booking.repairer_profile?.business_name || 'Service provider'}</p>
+                        <p className="mt-1 text-sm text-[#647084]">{formatManilaSchedule(booking.scheduled_at)} – {formatManilaSchedule(appointmentEnd, { hour: 'numeric', minute: '2-digit' })} (Philippine time)</p>
                         {booking.problem_description && <p className="mt-3 break-words text-sm text-[var(--sl-text-muted)]">{booking.problem_description}</p>}
                         <Link href={`/test-chat/${booking.id}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-[#cbdcf6] px-4 text-sm font-semibold text-[#0965e8]">Open conversation</Link>
                     </section>
@@ -114,7 +116,8 @@ export default function BookingDetails({ booking, participantRole, customerName,
                         <h2 className="text-lg font-semibold">Google Calendar (optional)</h2>
                         {booking.google_event_id ? <p className="mt-2 text-sm text-green-700">This booking was added to your Google Calendar. Guest updates were requested.</p> : <>
                             <p className="mt-2 text-sm text-[#647084]">This booking is saved in SkillLink. Google Calendar is separate.</p>
-                            {isGoogleConnected ? <button type="button" disabled={busy} onClick={() => submit('sync-calendar')} className="mt-4 rounded-xl bg-[#0965e8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Add to Google Calendar</button> : <a href="/auth/calendar/connect" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#0965e8] px-4 py-3 text-sm font-semibold text-white">Connect Google Calendar</a>}
+                            {calendarStatus === 'connected' ? <button type="button" disabled={busy} onClick={() => submit('sync-calendar')} className="mt-4 rounded-xl bg-[#0965e8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Export to Google Calendar</button> : <a href="/auth/calendar/connect" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#0965e8] px-4 py-3 text-sm font-semibold text-white">{calendarStatus === 'reconnect_required' ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}</a>}
+                            {calendarStatus === 'reconnect_required' && <p className="mt-2 text-sm text-amber-900">Reconnect Calendar, then return here to retry the export.</p>}
                         </>}
                     </section>}
 

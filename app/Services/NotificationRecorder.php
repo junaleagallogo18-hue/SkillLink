@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Message;
+use App\Models\TesdaQualification;
 use App\Models\UserNotification;
 
 class NotificationRecorder
@@ -15,6 +16,14 @@ class NotificationRecorder
         UserNotification::firstOrCreate(
             ['user_id' => $recipientId, 'event_key' => $eventKey],
             ['booking_id' => $booking->id, 'message_id' => $message?->id, 'type' => $type],
+        );
+    }
+
+    public function qualificationDecision(TesdaQualification $qualification, int $reviewId): void
+    {
+        UserNotification::firstOrCreate(
+            ['user_id' => $qualification->repairerProfile->user_id, 'event_key' => "tesda-review:$reviewId"],
+            ['tesda_qualification_id' => $qualification->id, 'type' => 'qualification_'.$qualification->verification_status],
         );
     }
 }
