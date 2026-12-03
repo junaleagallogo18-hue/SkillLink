@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -43,6 +44,8 @@ class AuthenticatedSessionController extends Controller
 
         // 3. If verified, proceed with session
         $request->session()->regenerate();
+        $request->session()->forget(['google_oauth_intent', 'google_admin_session', 'state']);
+        Inertia::clearHistory();
 
         // 4. Redirect to Dashboard
         return redirect()->intended(route('dashboard'));
@@ -51,7 +54,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Destroy an authenticated session (Logout).
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request): Response
     {
         Auth::guard('web')->logout();
 
@@ -59,6 +62,12 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
         Inertia::clearHistory();
 
-        return $request->routeIs('admin.logout') ? redirect()->route('admin.login') : redirect('/');
+        $destination = match ($request->route()->getName()) {
+            'admin.logout' => route('admin.login'),
+            'onboarding.cancel' => route('login'),
+            default => route('home'),
+        };
+
+        return Inertia::location($destination)->header('Cache-Control', 'private, no-store');
     }
 }

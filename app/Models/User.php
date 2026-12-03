@@ -33,6 +33,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'google_calendar_token',
         'google_refresh_token',
         'google_token_expires_in',
+        'google_calendar_reconnect_required',
     ];
 
     protected $hidden = [
@@ -42,6 +43,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'google_calendar_token',
         'google_refresh_token',
         'google_token_expires_in',
+        'google_calendar_reconnect_required',
     ];
 
     protected function casts(): array
@@ -50,6 +52,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'google_calendar_reconnect_required' => 'boolean',
         ];
     }
 
@@ -66,6 +69,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasGoogleCalendarConnection(): bool
     {
         return ! empty($this->attributes['google_refresh_token']);
+    }
+
+    public function googleCalendarStatus(): string
+    {
+        if ($this->google_calendar_reconnect_required) {
+            return 'reconnect_required';
+        }
+
+        return $this->hasGoogleCalendarConnection() ? 'connected' : 'not_connected';
     }
 
     private function googleToken(): Attribute
@@ -152,5 +164,10 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return true;
+    }
+
+    public function hasCompletedMarketplaceOnboarding(): bool
+    {
+        return $this->profileIsComplete() && $this->repairerDetailsAreComplete();
     }
 }

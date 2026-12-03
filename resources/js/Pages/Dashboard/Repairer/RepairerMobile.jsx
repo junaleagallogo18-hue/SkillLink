@@ -1,9 +1,11 @@
+import WeeklyAvailabilityEditor from '../../../Components/WeeklyAvailabilityEditor';
+import CalendarConnectionCard from '../../../Components/CalendarConnectionCard';
 import { AccentIcon, BookingStatus, bookingTone, Conversations, MobilePageHeader } from '../../../Components/MobileUi';
 import SkillLinkLogo from '../../../Components/SkillLinkLogo';
 import '../../../skilllink.css';
 import { FiBriefcase, FiCalendar, FiInbox, FiMessageCircle, FiUser, FiChevronRight, FiFileText, FiCreditCard, FiLogOut, FiArrowLeft, FiHome, FiEdit2, FiBell, FiSettings } from 'react-icons/fi';
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import useMobileTab from '../useMobileTab';
 import NotificationsView from '../NotificationsView';
 import BookingLocationsMap from '../BookingLocationsMap';
@@ -15,7 +17,8 @@ export default function RepairerMobile({
     profile,
     jobs = [],
     schedule = [],
-    isGoogleConnected = false,
+    calendarStatus,
+    scheduleConfigured,
     conversations = [],
     notifications = [],
     unreadNotificationsCount = 0,
@@ -67,24 +70,6 @@ export default function RepairerMobile({
         return () => window.removeEventListener('popstate', restoreJobView);
     }, []);
 
-    // SCHEDULE FORM
-    const { data, setData, put, processing } = useForm({
-        schedule: (schedule && schedule.length > 0) ? schedule : []
-    });
-
-    const updateDay = (index, field, value) => {
-        const newSchedule = [...data.schedule];
-        newSchedule[index][field] = value;
-        setData('schedule', newSchedule);
-    };
-
-    const saveSchedule = () => {
-        put('/repairer/availability', {
-            preserveScroll: true,
-            onSuccess: () => alert('Weekly availability saved in SkillLink. This does not create Google Calendar events.')
-        });
-    };
-
     // HANDLERS
     const handleOpenChat = (bookingId) => router.visit(`/test-chat/${bookingId}`);
     const handleOpenJobList = (status) => {
@@ -129,7 +114,6 @@ export default function RepairerMobile({
         }
     };
 
-    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     // --- 3. SUB-COMPONENTS ---
 
@@ -172,10 +156,10 @@ export default function RepairerMobile({
                                 <div>
                                     <p className="text-[10px] text-gray-400 font-bold uppercase">Schedule</p>
                                     <p className="font-bold text-[#172335] text-lg">
-                                        {new Date(job.scheduled_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                                        {formatManilaSchedule(job.scheduled_at, { weekday: 'short', month: 'short', day: 'numeric' })}
                                     </p>
                                     <p className="text-sm text-gray-500 font-medium">
-                                        @ {new Date(job.scheduled_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                                        @ {formatManilaSchedule(job.scheduled_at, { hour: 'numeric', minute: '2-digit' })}
                                     </p>
                                 </div>
                             </div>
@@ -254,7 +238,7 @@ export default function RepairerMobile({
                 <div>
                     <h3 className="font-bold text-[#172335] text-lg">{job.service_type}{job.customer?.name ? ` · ${job.customer.name}` : ''}</h3>
                     <p className="text-xs text-gray-500 font-medium mt-1">
-                        {new Date(job.scheduled_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                        {formatManilaSchedule(job.scheduled_at, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </p>
                 </div>
                 <BookingStatus status={job.status} />
@@ -288,7 +272,7 @@ export default function RepairerMobile({
                 ['Completed Jobs', jobCounts.completed, 'completed'],
             ].map(([label, count, status]) => <button type="button" key={status} onClick={() => handleOpenJobList(status)} className="flex w-full items-center justify-between rounded-2xl border border-[var(--sl-border)] bg-white p-4 text-left"><span className="text-sm font-semibold text-[#172335]">{label}</span><span className="rounded-full bg-[#edf4ff] px-3 py-1 text-sm font-semibold text-[#0965e8]">{count}</span></button>)}
         </div>
-        <button type="button" onClick={() => setActiveTab('schedule')} className="mt-4 w-full rounded-xl border border-[#d7e6fb] bg-white px-3 py-3 text-sm font-semibold text-[#0965e8]">View Schedule</button>
+        <button type="button" onClick={() => setActiveTab('schedule')} className="mt-4 w-full rounded-xl border border-[#d7e6fb] bg-white px-3 py-3 text-sm font-semibold text-[#0965e8]">{scheduleConfigured ? 'View Schedule' : 'Set Up Availability'}</button>
     </div>;
 
     const HomeView = () => <div className="sl-provider-home">
@@ -300,6 +284,10 @@ export default function RepairerMobile({
         </button> : <div className="sl-next-booking"><AccentIcon Icon={FiCalendar} tone="blue" />
             <span><strong>No upcoming confirmed booking</strong><small>Confirmed jobs will appear here.</small></span>
         </div>}
+        {!scheduleConfigured && <section className="sl-surface-card mt-3 rounded-xl p-3">
+            <p className="text-sm text-[#43566d]">Set working hours to start receiving new booking requests.</p>
+            <button type="button" onClick={() => setActiveTab('schedule')} className="mt-2 min-h-11 rounded-lg border border-[#cbdcf6] px-3 text-sm font-semibold text-[#0753be]">Set Up Availability</button>
+        </section>}
         <div className="sl-mobile-action-grid">
             {[
                 ['Jobs', FiBriefcase, 'blue', jobCounts.active + jobCounts.pending + jobCounts.completed, () => { setJobsSubView('menu'); setActiveTab('jobs'); }],
@@ -349,36 +337,11 @@ export default function RepairerMobile({
         <Conversations conversations={conversations} onOpen={handleOpenChat} />
     </div>;
 
-    const ScheduleView = () => (
-        <div className="px-4 pb-24 pt-4">
-            <div className="sl-surface-card sl-tinted-card mb-4 rounded-xl p-4" data-tone="blue">
-                <h3 className="font-bold text-[#172335]">Google Calendar (optional)</h3>
-                <p className="mt-1 text-sm text-gray-600">Weekly availability stays in SkillLink. Accepted bookings can be added to your Google Calendar after you connect it.</p>
-                {isGoogleConnected ? <p className="mt-3 text-sm font-semibold text-green-700">Calendar connected</p> : <a href="/auth/calendar/connect" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0965e8] px-4 text-sm font-semibold text-white">Connect Google Calendar</a>}
-            </div>
-            <div className="sl-surface-card p-4 rounded-xl">
-                <h3 className="font-bold text-lg mb-4 text-[#172335]">Weekly Availability</h3>
-                {data.schedule.map((day, index) => (
-                    <div key={day.day_of_week} className="flex items-center justify-between py-3 border-b border-[var(--sl-border)] last:border-0">
-                        <div className="flex items-center gap-3">
-                            {/* Checkbox color -> Brown/Black */}
-                            <input type="checkbox" checked={day.is_active} onChange={(e) => updateDay(index, 'is_active', e.target.checked)} className="w-5 h-5 rounded text-[#172335] focus:ring-[#0965e8] border-gray-300"/>
-                            <span className={`font-bold ${day.is_active ? 'text-[#172335]' : 'text-gray-300'}`}>{DAYS[day.day_of_week]}</span>
-                        </div>
-                        {day.is_active && (
-                            <div className="flex items-center gap-1">
-                                <input type="time" value={day.start_time} onChange={(e) => updateDay(index, 'start_time', e.target.value)} className="w-[104px] text-xs p-1 border rounded bg-[#f4f6f8]"/>
-                                <span className="text-gray-300">-</span>
-                                <input type="time" value={day.end_time} onChange={(e) => updateDay(index, 'end_time', e.target.value)} className="w-[104px] text-xs p-1 border rounded bg-[#f4f6f8]"/>
-                            </div>
-                        )}
-                    </div>
-                ))}
-                {/* Save Button -> Dark Brown */}
-                <button onClick={saveSchedule} disabled={processing} className="w-full mt-4 bg-[#0965e8] text-white py-3 rounded-xl font-bold hover:bg-[#0753be] transition-colors">
-                    {processing ? 'Saving...' : 'Update Schedule'}
-                </button>
-            </div>
+    const scheduleView = (
+        <div className="space-y-4 px-4 pb-24 pt-4">
+            <MobilePageHeader title="Schedule" onBack={() => backTo('home')} />
+            <WeeklyAvailabilityEditor schedule={schedule} />
+            <CalendarConnectionCard status={calendarStatus} />
         </div>
     );
 
@@ -399,7 +362,7 @@ export default function RepairerMobile({
                 {activeTab === 'home' && <HomeView />}
                 {activeTab === 'jobs' && (jobsSubView === 'menu' ? <JobsMenu /> : <JobsList />)}
                 {activeTab === 'chats' && <ChatsView />}
-                {activeTab === 'schedule' && <ScheduleView />}
+                {activeTab === 'schedule' && scheduleView}
                 {activeTab === 'notifications' && <div className="px-4 pb-24 pt-4"><NotificationsView notifications={notifications} onOpen={onOpenNotification} /></div>}
 
                 {activeTab === 'settings' && (

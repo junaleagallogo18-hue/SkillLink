@@ -4,10 +4,22 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use App\Models\UserNotification;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function handle(Request $request, \Closure $next)
+    {
+        Inertia::encryptHistory();
+        $response = parent::handle($request, $next);
+        if ($request->user() && ($response->headers->has('X-Inertia') || str_starts_with($response->headers->get('Content-Type', ''), 'text/html'))) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
+    }
+
     /**
      * The root template that is loaded on the first page visit.
      *

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AdministratorAccess;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,15 @@ use Inertia\Inertia;
 
 class GoogleLoginController extends Controller
 {
+    public function login(Request $request)
+    {
+        if ($user = $request->user()) {
+            return $this->marketplaceHome($user);
+        }
+
+        return Inertia::render('Login')->toResponse($request)->header('Cache-Control', 'private, no-store');
+    }
+
     public function adminLogin(Request $request)
     {
         if ($request->user()?->is_admin && $request->user()->hasVerifiedEmail()) {
@@ -47,8 +57,12 @@ class GoogleLoginController extends Controller
 
     public function redirectToGoogle(Request $request)
     {
+        if ($user = $request->user()) {
+            return $this->marketplaceHome($user);
+        }
+
         $request->session()->put('google_oauth_intent', 'login');
-        return Socialite::driver('google')->redirect();
+        return Socialite::driver('google')->with(['prompt' => 'select_account'])->redirect();
     }
 
     public function link(Request $request)
@@ -65,20 +79,38 @@ class GoogleLoginController extends Controller
 
     public function handleGoogleCallback(Request $request, AdministratorAccess $administratorAccess)
     {
+        $signedInUser = $request->user();
         $intent = $request->session()->get('google_oauth_intent');
         $admin = is_array($intent) && ($intent['purpose'] ?? null) === 'admin';
-        $adminLink = $request->user()?->is_admin && $intent === 'admin-link:'.$request->user()->getKey();
-        $linking = $request->user()?->hasVerifiedEmail()
-            && ($adminLink || $intent === 'link:'.$request->user()->getKey());
+        $adminLink = $signedInUser?->is_admin && $intent === 'admin-link:'.$signedInUser->getKey();
+        $linking = $signedInUser?->hasVerifiedEmail()
+            && ($adminLink || $intent === 'link:'.$signedInUser->getKey());
         $destination = $admin ? 'admin.login' : ($adminLink ? 'admin.account' : ($linking ? 'settings' : 'login'));
         $failure = fn (string $message) => redirect()->route($destination)->withErrors(['email' => $message]);
 
-        if (! $linking && ((! $admin && $intent !== 'login') || $request->user())) {
+        // A repeated sign-in callback can arrive after the session has already been regenerated.
+        if ($signedInUser && ! $linking) {
+            return $request->session()->get('google_admin_session') && $signedInUser->is_admin && $signedInUser->hasVerifiedEmail()
+                ? redirect()->route('admin.overview')
+                : $this->marketplaceHome($signedInUser);
+        }
+        if (! $linking && ! $admin && $intent !== 'login') {
             return $failure('Start Google sign-in again.');
+        }
+        $state = $request->query('state');
+        $pendingState = $request->session()->get('state');
+        // Leave a newer attempt intact if a previous account's callback arrives late.
+        if (! is_string($state) || ! is_string($pendingState) || $pendingState === '' || ! hash_equals($pendingState, $state)) {
+            return $failure('Your Google sign-in could not be verified. Start again.');
         }
         $request->session()->forget('google_oauth_intent');
         if ($admin && ($intent['expires'] ?? 0) <= now()->timestamp) {
+            $request->session()->forget('state');
             return $failure('Your administrator sign-in session expired. Start again.');
+        }
+        if ($request->query('error') === 'access_denied') {
+            $request->session()->forget('state');
+            return $failure('Google sign-in was cancelled.');
         }
 
         try {
@@ -100,6 +132,8 @@ class GoogleLoginController extends Controller
                 }
                 Auth::login($reviewer);
                 $request->session()->regenerate();
+                $request->session()->put('google_admin_session', true);
+                Inertia::clearHistory();
                 return redirect($intent['return']);
             }
 
@@ -147,12 +181,19 @@ class GoogleLoginController extends Controller
 
             Auth::login($user);
             $request->session()->regenerate();
-            return redirect()->route('dashboard');
+            $request->session()->forget('google_admin_session');
+            Inertia::clearHistory();
+            return $this->marketplaceHome($user);
         } catch (InvalidStateException) {
-            return $failure('Your Google sign-in session expired. Start again.');
+            return $failure('Your Google sign-in could not be verified. Start again.');
         } catch (\Exception $exception) {
             Log::warning('Google sign-in failed.', ['exception_type' => $exception::class]);
             return $failure('Google sign-in is temporarily unavailable.');
         }
+    }
+
+    private function marketplaceHome(User $user): RedirectResponse
+    {
+        return redirect()->route($user->hasCompletedMarketplaceOnboarding() ? 'dashboard' : 'onboarding.profile');
     }
 }

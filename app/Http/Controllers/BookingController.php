@@ -13,13 +13,16 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Review;
 use App\Services\BookingSlot;
+use App\Services\PilotAreaResolver;
 use App\Services\NotificationRecorder;
 use App\Services\GoogleCalendarSync;
+use App\Services\WeeklyAvailability;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Str;
 
 class BookingController extends Controller
 {
@@ -51,7 +54,28 @@ class BookingController extends Controller
         ]);
     }
     // 1. STORE (Customer Creates Request)
-    public function store(Request $request, BookingSlot $slots, NotificationRecorder $notifier)
+    public function availableSlots(Request $request, RepairerProfile $profile, BookingSlot $slots, WeeklyAvailability $availability, PilotAreaResolver $resolver)
+    {
+        abort_if($profile->user_id === $request->user()->getKey(), 403);
+        $context = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'preferred_time' => ['nullable', 'date_format:H:i'],
+            'service_type' => ['required', 'string', 'max:255'],
+            'service_area' => ['required', Rule::in(array_keys(config('pilot_areas.areas')))],
+            'job_latitude' => PilotAreaResolver::LATITUDE,
+            'job_longitude' => PilotAreaResolver::LONGITUDE,
+        ]);
+        $resolver->resolve((float) $context['job_latitude'], (float) $context['job_longitude'], $context['service_area']);
+        $this->validateService($profile, $context);
+
+        return response()->json([
+            'slots' => $slots->availableStarts($profile->id, $slots->fromInput($context['date'].' 00:00'), $context['preferred_time'] ?? null),
+            'schedule_configured' => $availability->configured($profile),
+            'duration_minutes' => BookingSlot::DURATION_MINUTES,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function store(Request $request, BookingSlot $slots, NotificationRecorder $notifier, PilotAreaResolver $resolver)
     {
         $validated = $request->validate([
             'repairer_profile_id' => 'required|exists:repairer_profiles,id',
@@ -60,8 +84,8 @@ class BookingController extends Controller
             'problem_description' => 'nullable|string',
             'service_area' => ['required', Rule::in(array_keys(config('pilot_areas.areas')))],
             'job_address' => ['required', 'string', 'max:255'],
-            'job_latitude' => ['required', 'numeric', 'between:-90,90'],
-            'job_longitude' => ['required', 'numeric', 'between:-180,180'],
+            'job_latitude' => PilotAreaResolver::LATITUDE,
+            'job_longitude' => PilotAreaResolver::LONGITUDE,
         ], [
             'scheduled_at.date_format' => 'Choose a valid date and time in the format YYYY-MM-DD HH:MM.',
         ]);
@@ -73,30 +97,20 @@ class BookingController extends Controller
                 'message' => 'You cannot book your own services! Switch to Repairer Mode.'
             ]);
         }
-        if (! in_array($validated['service_area'], $targetProfile->service_areas ?? [], true)) {
-            throw ValidationException::withMessages(['service_area' => 'This provider does not serve the selected job area.']);
-        }
-        $category = Skill::catalog()->where('name', $validated['service_type'])->first();
-        if (! $category || ! $targetProfile->skills()->where('skills.id', $category->id)->exists()) {
-            throw ValidationException::withMessages(['service_type' => 'Choose a service this provider offers.']);
-        }
-
-        // Booking timestamps and weekly working hours are interpreted in the app's Asia/Manila timezone.
+        $validated['service_area'] = $resolver->resolve((float) $validated['job_latitude'], (float) $validated['job_longitude'], $validated['service_area']);
         $startTime = $slots->fromInput($validated['scheduled_at']);
-        if ($error = $slots->availabilityError($targetProfile->id, $startTime)) {
-            throw ValidationException::withMessages(['scheduled_at' => $error]);
-        }
-        if ($slots->confirmedAtSameStart($targetProfile->id, $startTime)) {
-            throw ValidationException::withMessages(['scheduled_at' => 'This time is already booked.']);
-        }
-
-        // Create Booking
-        DB::transaction(function () use ($validated, $startTime, $request, $targetProfile, $notifier) {
+        DB::transaction(function () use ($validated, $startTime, $targetProfile, $notifier, $slots) {
+            $profile = RepairerProfile::whereKey($targetProfile->id)->lockForUpdate()->firstOrFail();
+            $this->validateService($profile, $validated);
+            if ($error = $slots->error($profile->id, $startTime, locked: true)) {
+                throw ValidationException::withMessages(['scheduled_at' => $error]);
+            }
             $booking = Booking::create([
                 'customer_id'         => Auth::id(),
                 'repairer_profile_id' => $validated['repairer_profile_id'],
                 'service_type'        => $validated['service_type'],
                 'scheduled_at'        => $startTime->format('Y-m-d H:i:s'),
+                'end_time'            => $slots->end($startTime)->toDateTimeString(),
                 'status'              => 'pending',
                 'problem_description' => $validated['problem_description'] ?? null,
                 'location_snapshot' => $validated['job_address'],
@@ -110,24 +124,41 @@ class BookingController extends Controller
         return redirect()->back()->with('message', 'Request sent! Waiting for repairer confirmation.');
     }
 
-    // 2. APPROVE (Repairer Accepts & Syncs)
-    public function approve(Request $request, $id, BookingSlot $slots, NotificationRecorder $notifier, GoogleCalendarSync $calendar)
+    private function validateService(RepairerProfile $profile, array $context): void
     {
-        [$booking, $repairerProfile] = DB::transaction(function () use ($id, $slots, $notifier) {
+        if (! in_array($context['service_area'], $profile->service_areas ?? [], true)) {
+            throw ValidationException::withMessages(['service_area' => 'This provider does not serve the selected job area.']);
+        }
+        $category = Skill::catalog()->where('name', $context['service_type'])->first();
+        if (! $category || ! $profile->skills()->where('skills.id', $category->id)->exists()) {
+            throw ValidationException::withMessages(['service_type' => 'Choose a service this provider offers.']);
+        }
+    }
+
+    // 2. APPROVE (Repairer Accepts & Syncs)
+    public function approve(Request $request, $id, BookingSlot $slots, NotificationRecorder $notifier, GoogleCalendarSync $calendar, PilotAreaResolver $resolver)
+    {
+        [$booking, $repairerProfile] = DB::transaction(function () use ($id, $slots, $notifier, $resolver) {
             [$booking, $repairerProfile] = $this->lockedOwnedBooking($id);
             if ($booking->status !== 'pending') {
                 throw ValidationException::withMessages(['message' => 'Only pending requests can be accepted.']);
             }
 
-            $startTime = CarbonImmutable::instance($booking->scheduled_at)->setTimezone(config('app.timezone'));
-            if ($error = $slots->availabilityError($repairerProfile->id, $startTime)) {
-                throw ValidationException::withMessages(['scheduled_at' => $error]);
-            }
-            if ($slots->confirmedAtSameStart($repairerProfile->id, $startTime, $booking->id)) {
-                throw ValidationException::withMessages(['scheduled_at' => 'This time is already booked.']);
+            // Requests predating area snapshots retain their previous approval path.
+            if ($booking->service_area !== null) {
+                if ($booking->job_latitude === null || $booking->job_longitude === null) {
+                    throw ValidationException::withMessages(['service_area' => 'This request needs a confirmed job pin. Ask the customer to submit a new request.']);
+                }
+                $area = $resolver->resolve((float) $booking->job_latitude, (float) $booking->job_longitude, $booking->service_area);
+                $this->validateService($repairerProfile, ['service_area' => $area, 'service_type' => $booking->service_type]);
             }
 
-            $booking->update(['status' => 'confirmed']);
+            $startTime = CarbonImmutable::instance($booking->scheduled_at)->setTimezone(config('app.timezone'));
+            if ($error = $slots->error($repairerProfile->id, $startTime, locked: true)) {
+                throw ValidationException::withMessages(['scheduled_at' => $error]);
+            }
+
+            $booking->update(['status' => 'confirmed', 'end_time' => $slots->end($startTime)->toDateTimeString()]);
             $conversation = Conversation::firstOrCreate(
                 ['booking_id' => $booking->id],
                 ['sender_id' => $booking->customer_id, 'receiver_id' => $repairerProfile->user_id]
@@ -145,21 +176,21 @@ class BookingController extends Controller
         $result = $this->syncCalendar($booking, $repairerProfile->user, $calendar);
 
         $response = redirect()->back()->with('message', 'Job accepted. The client conversation is ready.');
-        if ($result === 'synced') return $response->with('message', 'Job accepted and added to your Google Calendar. Guest updates were requested.');
+        if (in_array($result, ['synced', 'already_synced'], true)) return $response->with('message', 'Job accepted and added to your Google Calendar. Guest updates were requested.');
 
         return $response->with('error', $this->calendarFeedback($result));
     }
 
     public function syncCalendarEvent(Request $request, int $id, GoogleCalendarSync $calendar)
     {
-        $result = DB::transaction(function () use ($id, $calendar) {
-            [$booking, $profile] = $this->lockedOwnedBooking($id);
-            if (! in_array($booking->status, ['confirmed', 'in_progress', 'completion_requested', 'completion_disputed', 'completed'], true)) {
-                throw ValidationException::withMessages(['message' => 'Only accepted bookings can be added to Google Calendar.']);
-            }
+        $booking = Booking::with('repairerProfile.user')->findOrFail($id);
+        $profile = $booking->repairerProfile;
+        abort_unless($profile->user_id === $request->user()->getKey(), 403);
+        if (! in_array($booking->status, ['confirmed', 'in_progress', 'completion_requested', 'completion_disputed', 'completed'], true)) {
+            throw ValidationException::withMessages(['message' => 'Only accepted bookings can be added to Google Calendar.']);
+        }
 
-            return $this->syncCalendar($booking, $profile->user, $calendar);
-        });
+        $result = $this->syncCalendar($booking, $profile->user, $calendar);
 
         return $result === 'synced' || $result === 'already_synced'
             ? back()->with('message', 'Booking is on your Google Calendar. Guest updates were requested.')
@@ -170,18 +201,36 @@ class BookingController extends Controller
     {
         if ($booking->google_event_id) return 'already_synced';
         if (! $provider?->hasGoogleCalendarConnection()) return 'not_connected';
-        $eventId = $calendar->create($booking, $provider, User::find($booking->customer_id));
-        if (! $eventId) return 'failed';
-        $booking->update(['google_event_id' => $eventId]);
+        if ($provider->googleCalendarStatus() === 'reconnect_required') return 'reconnect_required';
+
+        try {
+            // Persist the ID before contacting Google so retries reuse it after uncertain results.
+            Booking::whereKey($booking->id)->whereNull('google_calendar_export_key')
+                ->update(['google_calendar_export_key' => (string) Str::uuid()]);
+            $booking->refresh();
+            if ($booking->google_event_id) return 'already_synced';
+
+            $eventId = $calendar->create($booking, $provider, User::find($booking->customer_id));
+            if (! $eventId) {
+                return $provider->googleCalendarStatus() === 'reconnect_required' ? 'reconnect_required' : 'failed';
+            }
+            Booking::whereKey($booking->id)->whereNull('google_event_id')->update(['google_event_id' => $eventId]);
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return 'failed';
+        }
 
         return 'synced';
     }
 
     private function calendarFeedback(string $result): string
     {
-        return $result === 'not_connected'
-            ? 'Google Calendar is not connected. Your booking is saved in SkillLink. Connect Calendar in Schedule to add it there.'
-            : 'Google Calendar could not be updated. Your booking remains saved in SkillLink. You can retry from Booking Details.';
+        return match ($result) {
+            'not_connected' => 'Google Calendar is not connected. Your booking is saved in SkillLink. Connect Calendar in Schedule to add it there.',
+            'reconnect_required' => 'Google Calendar access expired or was revoked. Your booking is saved. Reconnect Calendar in Schedule and retry from Booking Details.',
+            default => 'Google Calendar could not be updated. Your booking remains saved in SkillLink. You can retry from Booking Details.',
+        };
     }
 
     // 3. REJECT

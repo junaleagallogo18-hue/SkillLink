@@ -14,10 +14,11 @@ use App\Models\User;
 use App\Models\Skill;
 use App\Models\UserNotification;
 use App\Services\GeoDistance;
+use App\Services\WeeklyAvailability;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(WeeklyAvailability $availability)
     {
         // 1. Force a fresh User load with relationships
         $user = User::with(['location', 'repairerProfile'])
@@ -26,26 +27,14 @@ class DashboardController extends Controller
         // --- PREPARE REPAIRER DATA ---
         $schedule = [];
         $jobs = [];
-        $isGoogleConnected = false;
+        $calendarStatus = 'not_connected';
+        $scheduleConfigured = false;
         $repairerReviews = [];
 
         if ($user->repairerProfile) {
-            $isGoogleConnected = $user->hasGoogleCalendarConnection();
-
-            $schedule = $user->repairerProfile->availabilities()
-                ->orderBy('day_of_week', 'asc')
-                ->get();
-
-            if ($schedule->isEmpty()) {
-                $schedule = collect(range(0, 6))->map(function ($day) {
-                    return [
-                        'day_of_week' => $day,
-                        'start_time' => '09:00',
-                        'end_time' => '17:00',
-                        'is_active' => false,
-                    ];
-                });
-            }
+            $calendarStatus = $user->googleCalendarStatus();
+            $schedule = $availability->schedule($user->repairerProfile);
+            $scheduleConfigured = $availability->configured($user->repairerProfile);
 
             // REPAIRER JOBS LOGIC
             $providerLocation = $user->repairerProfile->location;
@@ -131,7 +120,10 @@ class DashboardController extends Controller
             ->where('user_id', '!=', $user->user_id)
             ->latest()
             ->get()
-            ->map(fn (RepairerProfile $profile) => ProviderListing::from($profile));
+            ->map(fn (RepairerProfile $profile) => [
+                ...ProviderListing::from($profile),
+                'schedule_configured' => $availability->configured($profile),
+            ]);
 
         $topServices = $providerListings->take(6)->map(fn (array $listing) => [
             ...$listing,
@@ -195,7 +187,8 @@ class DashboardController extends Controller
 
             'profile' => $user->repairerProfile,
             'schedule' => $schedule,
-            'isGoogleConnected' => $isGoogleConnected,
+            'calendarStatus' => $calendarStatus,
+            'scheduleConfigured' => $scheduleConfigured,
             'jobs' => $jobs,
 
             'quickAccess' => $quickAccess,

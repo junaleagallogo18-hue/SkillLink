@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
  */
 class ProviderRanking
 {
-    public function __construct(private BookingSlot $slots) {}
+    public function __construct(private BookingSlot $slots, private ServiceQualificationStatus $qualifications, private WeeklyAvailability $availability) {}
 
     public function rank(Skill $category, string $area, ?float $jobLat, ?float $jobLng, ?CarbonImmutable $requestedAt, int $viewerId): Collection
     {
@@ -31,20 +31,16 @@ class ProviderRanking
             ->with([...ProviderListing::RELATIONS, 'location:id,latitude,longitude'])
             ->withCount('reviews')
             ->withAvg('reviews', 'rating')
-            ->withExists(['tesdaQualifications as qualification_reviewed' => fn ($query) => $query
-                ->where('verification_status', 'registry_match')
-                ->where('registry_result', 'match_found')
-                ->whereNotNull('reviewed_by')
-                ->whereNotNull('reviewed_at')])
+            ->with(ServiceQualificationStatus::relations())
             ->get()
             ->map(function (RepairerProfile $profile) use ($category, $jobLat, $jobLng, $requestedAt, $range) {
+                $qualification = $this->qualifications->forProfile($profile)[$category->slug] ?? $this->qualifications->empty();
                 $providerLat = $profile->location?->latitude;
                 $providerLng = $profile->location?->longitude;
                 $distance = $jobLat !== null && $jobLng !== null && $providerLat !== null && $providerLng !== null
                     ? GeoDistance::between($jobLat, $jobLng, (float) $providerLat, (float) $providerLng)
                     : null;
-                $available = $requestedAt === null ? null : $this->slots->availabilityError($profile->id, $requestedAt) === null
-                    && ! $this->slots->confirmedAtSameStart($profile->id, $requestedAt);
+                $available = $requestedAt === null ? null : $this->slots->error($profile->id, $requestedAt) === null;
                 $distancePoints = $distance === null ? 0 : 60 * max(0, 1 - $distance / $range);
                 $score = round($distancePoints + ($available ? 40 : 0), 1);
 
@@ -54,11 +50,14 @@ class ProviderRanking
                         'count' => $profile->reviews_count,
                         'average' => $profile->reviews_avg_rating === null ? null : round((float) $profile->reviews_avg_rating, 1),
                     ],
-                    'qualification_reviewed' => (bool) $profile->qualification_reviewed,
+                    'qualification_status' => $qualification['status'],
+                    'qualification_reviewed' => $qualification['status'] === 'reviewed',
+                    'reviewed_qualifications' => $qualification['titles'],
                     'suggestion' => [
                         'service' => $category->name,
                         'distance_km' => $distance === null ? null : round($distance, 1),
                         'availability' => $available === null ? 'not_checked' : ($available ? 'available' : 'unavailable'),
+                        'schedule_configured' => $this->availability->configured($profile),
                         'score' => $score,
                     ],
                 ];

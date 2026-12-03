@@ -11,7 +11,6 @@ use App\Http\Controllers\LandingController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Middleware\EnsureOnboardingComplete;
 use App\Http\Controllers\BookingController;
@@ -36,11 +35,7 @@ use App\Models\Skill;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
 
-Route::get('/login', function () {
-  return Inertia::render('Login', [
-    'auth' => ['user' => Auth::user()],
-  ]);
-})->name('login');
+Route::get('/login', [GoogleLoginController::class, 'login'])->name('login');
 
 Route::get('/signup', [LandingController::class, 'indexRegister'])->name('register');
 
@@ -74,6 +69,7 @@ Route::get('/email/verify/{id}/{hash}', function (Request $request) {
 // -----------------------------------------------------------
 Route::middleware(['auth'])->group(function () {
   Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])->name('admin.logout');
+  Route::post('/onboarding/cancel', [AuthenticatedSessionController::class, 'destroy'])->name('onboarding.cancel');
 
   Route::prefix('admin')->name('admin.')->middleware([\App\Http\Middleware\EnsureQualificationAdministrator::class, 'throttle:120,1,admin-workspace'])->group(function () {
     Route::get('/', [AdminQualificationController::class, 'overview'])->name('overview');
@@ -87,6 +83,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('qualifications')->name('qualifications.')->group(function () {
       Route::get('/', [AdminQualificationController::class, 'index'])->name('index');
       Route::get('/{qualification}/image', [AdminQualificationController::class, 'image'])->name('image');
+      Route::post('/{qualification}/qr', [AdminQualificationController::class, 'validateQr'])->name('qr');
       Route::post('/{qualification}/review', [AdminQualificationController::class, 'review'])
         ->middleware('throttle:30,1,admin-review')->name('review');
     });
@@ -114,6 +111,13 @@ Route::middleware(['auth'])->group(function () {
       Route::get('/', [OnboardingController::class, 'showForm'])->name('onboarding.profile');
       Route::post('/complete', [OnboardingController::class, 'store'])->name('onboarding.complete.store');
     });
+  Route::get('/onboarding/qualifications', [OnboardingController::class, 'qualifications'])
+    ->middleware('verified')->name('onboarding.qualifications');
+  Route::middleware('verified')->group(function () {
+    Route::get('/onboarding/availability', [OnboardingController::class, 'availability'])->name('onboarding.availability');
+    Route::put('/onboarding/availability', [OnboardingController::class, 'saveAvailability'])->name('onboarding.availability.save');
+    Route::get('/onboarding/calendar', [OnboardingController::class, 'calendar'])->name('onboarding.calendar');
+  });
 
   // -----------------------------------------------------------
   // 4. MAIN APP (Scenario B: Existing User)
@@ -125,11 +129,13 @@ Route::middleware(['auth'])->group(function () {
 
     // --- DASHBOARD ---
     Route::get('/app', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/provider-suggestions', [ProviderSuggestionController::class, 'index'])->middleware('throttle:60,1')->name('provider-suggestions.index');
+    Route::post('/provider-suggestions', [ProviderSuggestionController::class, 'index'])->middleware('throttle:60,1,discovery')->name('provider-suggestions.index');
+    Route::post('/job-location/resolve', [\App\Http\Controllers\JobLocationController::class, 'resolve'])->middleware('throttle:30,1,job-location')->name('job-location.resolve');
     Route::post('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
 
     // --- BOOKINGS ---
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::post('/providers/{profile}/booking-slots', [BookingController::class, 'availableSlots'])->middleware('throttle:60,1,booking-slots')->name('bookings.slots');
     Route::post('/bookings/{id}/approve', [BookingController::class, 'approve'])->name('bookings.approve');
     Route::post('/bookings/{id}/sync-calendar', [BookingController::class, 'syncCalendarEvent'])->middleware('throttle:6,1')->name('bookings.sync-calendar');
     Route::post('/bookings/{id}/reject', [BookingController::class, 'reject'])->name('bookings.reject');
@@ -144,13 +150,15 @@ Route::middleware(['auth'])->group(function () {
 
     // --- SETTINGS ---
     Route::get('/settings/payment-history', PaymentHistoryController::class)->name('payment-history');
-    Route::get('/settings', function (Request $request) {
-      $qrPath = $request->user()->repairerProfile?->gcash_qr_path;
+    Route::get('/settings', function (Request $request, \App\Services\ServiceQualificationStatus $qualifications) {
+      $profile = $request->user()->repairerProfile?->load(['location', 'skills']);
+      $qrPath = $profile?->gcash_qr_path;
       return Inertia::render('Settings', [
         'hasGcashQr' => $qrPath && Storage::disk('local')->exists($qrPath),
         'hasGoogleLogin' => (bool) $request->user()->google_subject,
         'accountLocation' => $request->user()->location,
-        'providerProfile' => $request->user()->repairerProfile?->load(['location', 'skills']),
+        'providerProfile' => $profile?->only(['id', 'business_name', 'bio', 'location', 'skills', 'service_areas']),
+        'serviceQualifications' => $profile ? $qualifications->forRegisteredServices($profile) : [],
         'availableSkills' => Skill::catalog()->get(['id', 'name', 'slug', 'service_group', 'description', 'is_active'])
           ->concat($request->user()->repairerProfile?->skills ?? collect())
           ->unique('id')->values(),
@@ -166,8 +174,12 @@ Route::middleware(['auth'])->group(function () {
       Route::get('/', [TesdaQualificationController::class, 'index'])->name('index');
       Route::post('/', [TesdaQualificationController::class, 'store'])->middleware('throttle:10,1')->name('store');
       Route::get('/{qualification}/image', [TesdaQualificationController::class, 'image'])->name('image');
+      Route::post('/{qualification}/submit', [TesdaQualificationController::class, 'submit'])->middleware('throttle:10,1')->name('submit');
+      Route::post('/{qualification}/consent', [TesdaQualificationController::class, 'updateConsent'])->name('consent');
+      Route::post('/{qualification}/privacy', [TesdaQualificationController::class, 'privacyAction'])->name('privacy');
       Route::delete('/{qualification}/image', [TesdaQualificationController::class, 'removeImage'])->name('image.remove');
       Route::post('/{qualification}/retry', [TesdaQualificationController::class, 'retry'])->middleware('throttle:10,1')->name('retry');
+      Route::post('/{qualification}/clarification', [TesdaQualificationController::class, 'respond'])->middleware('throttle:10,1')->name('clarification');
       Route::delete('/{qualification}', [TesdaQualificationController::class, 'destroy'])->name('destroy');
     });
 

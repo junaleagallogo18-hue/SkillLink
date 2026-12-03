@@ -8,9 +8,11 @@ use App\Models\Location;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Models\Skill;
+use App\Services\WeeklyAvailability;
 
 class OnboardingController extends Controller
 {
@@ -29,6 +31,48 @@ class OnboardingController extends Controller
             // 2. PASS SKILLS: Send the skills list to the component
             'availableSkills' => $skills,
         ]);
+    }
+
+    public function qualifications(Request $request): Response
+    {
+        abort_unless($request->user()->repairerProfile && $request->user()->hasCompletedMarketplaceOnboarding(), 404);
+
+        return Inertia::render('onboarding/OnboardingQualifications');
+    }
+
+    public function availability(Request $request, WeeklyAvailability $availability): Response
+    {
+        $profile = $this->setupProfile($request);
+
+        return Inertia::render('onboarding/ProviderSchedule', [
+            'step' => 'availability',
+            'schedule' => $availability->schedule($profile),
+        ]);
+    }
+
+    public function saveAvailability(Request $request, WeeklyAvailability $availability)
+    {
+        $availability->save($request, $this->setupProfile($request), requireWorkingDay: true);
+
+        return redirect()->route('onboarding.calendar')->with('message', 'Weekly availability saved.');
+    }
+
+    public function calendar(Request $request): Response
+    {
+        $this->setupProfile($request);
+
+        return Inertia::render('onboarding/ProviderSchedule', [
+            'step' => 'calendar',
+            'calendarStatus' => $request->user()->googleCalendarStatus(),
+        ]);
+    }
+
+    private function setupProfile(Request $request): RepairerProfile
+    {
+        $profile = $request->user()->repairerProfile;
+        abort_unless($profile && $request->user()->hasCompletedMarketplaceOnboarding(), 404);
+
+        return $profile;
     }
 
     /**
@@ -52,14 +96,20 @@ class OnboardingController extends Controller
             $rules['business_name'] = 'required|string|max:255';
             $rules['bio'] = 'nullable|string|max:500';
             $rules['skills'] = 'required|array|min:1';
-            $rules['skills.*'] = \Illuminate\Validation\Rule::exists('skills', 'id')->where('is_active', true);
+            $rules['skills.*'] = ['distinct', Rule::exists('skills', 'id')->where('is_active', true)];
+            $rules['service_areas'] = 'required|array|min:1';
+            $rules['service_areas.*'] = ['distinct', Rule::in(array_keys(config('pilot_areas.areas')))];
         }
 
         $validated = $request->validate($rules);
 
         DB::transaction(function () use ($request, $validated) {
             /** @var \App\Models\User $user */
-            $user = Auth::user();
+            $user = User::lockForUpdate()->findOrFail($request->user()->user_id);
+            // A repeat onboarding request must preserve the saved business and its review history.
+            if ($user->hasCompletedMarketplaceOnboarding()) {
+                return;
+            }
 
             // 3. CREATE LOCATION
             $location = Location::create([
@@ -85,6 +135,7 @@ class OnboardingController extends Controller
                         'location_id'   => $location->id,
                         'business_name' => $validated['business_name'],
                         'bio'           => $validated['bio'] ?? 'New Repairer',
+                        'service_areas' => $validated['service_areas'],
                         'rating'        => 0,
                         'clients_helped' => 0,
 
@@ -93,14 +144,12 @@ class OnboardingController extends Controller
 
                 // 6. SAVE SKILLS (The crucial step)
                 $profile->skills()->sync($validated['skills']);
-            } else {
-                // Cleanup if user unchecks "is_repairer"
-                $user->repairerProfile()->delete();
             }
         });
 
         Auth::user()->refresh();
 
-        return Inertia::location(route('dashboard'));
+        return Inertia::location(route($request->boolean('is_repairer') && Auth::user()->repairerProfile
+            ? 'onboarding.availability' : 'dashboard'));
     }
 }
