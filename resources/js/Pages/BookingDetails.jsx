@@ -131,7 +131,9 @@ export default function BookingDetails({ booking, participantRole, customerName,
                         <p className="mb-2 text-sm font-semibold text-[#172335]">{distanceKm == null ? 'Distance unavailable' : `About ${distanceKm} km between saved pins`}</p>
                         <p className="mb-3 text-xs text-[#647084]">Approximate straight-line distance, not driving distance or live location.</p>
                         {(providerLocation?.latitude == null || providerLocation?.longitude == null) && <p className="mb-3 text-xs text-[#647084]">Provider service pin unavailable, so distance cannot be calculated.</p>}
-                        <BookingLocationsMap serviceLocation={serviceLocation} providerLocation={providerLocation} />
+                        <div className={reviewing ? 'invisible' : undefined} aria-hidden={reviewing || undefined}>
+                            <BookingLocationsMap serviceLocation={serviceLocation} providerLocation={providerLocation} />
+                        </div>
                     </section>}
 
                 </div>
