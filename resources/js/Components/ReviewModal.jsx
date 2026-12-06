@@ -1,9 +1,16 @@
 import '../skilllink.css';
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 
 export default function ReviewModal({ booking, onClose }) {
     const [hoverRating, setHoverRating] = useState(0);
+    const dialog = useRef(null);
+
+    useLayoutEffect(() => {
+        const element = dialog.current;
+        element.showModal();
+        return () => element.close();
+    }, []);
 
     // Inertia Form Helper
     const { data, setData, post, processing, reset } = useForm({
@@ -33,8 +40,9 @@ export default function ReviewModal({ booking, onClose }) {
     };
 
     return (
-        // Backdrop (Clicking outside closes modal)
-        <div className="skilllink-dialog fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity">
+        <dialog ref={dialog} aria-label="Rate Service" onCancel={onClose}
+            className="skilllink-dialog fixed inset-0 m-0 h-full w-full max-h-none max-w-none border-0 bg-transparent p-0 backdrop:bg-transparent">
+        <div className="flex h-full items-center justify-center overflow-y-auto p-4 bg-black/60 backdrop-blur-sm transition-opacity">
 
             {/* Modal Content */}
             <div
@@ -123,5 +131,6 @@ export default function ReviewModal({ booking, onClose }) {
                 </form>
             </div>
         </div>
+        </dialog>
     );
 }
