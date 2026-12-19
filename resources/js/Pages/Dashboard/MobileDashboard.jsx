@@ -16,6 +16,7 @@ import useMobileTab from './useMobileTab';
 import NotificationsView from './NotificationsView';
 import JobContextFields, { JobLocationEditor } from './JobContextFields';
 import { ServiceQualificationBadge, ServiceQualificationFilter } from '../../Components/ServiceQualification';
+import { ProviderRankingStrategyFilter } from '../../Components/ProviderRankingStrategyFilter';
 
 const initials = name => String(name || '').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'S';
 
@@ -56,7 +57,7 @@ function ProviderCard({ provider, onSelect, pilotAreas }) {
 const MobileDashboard = ({
     user, appointment, categories = [], selectedCategory, onSelectCategory,
     repairers = [], allRepairers = [], onRepairerSelect, onSwitchToWork,
-    pilotAreas = {}, jobContext, onJobContextChange, onConfirmLocation, onCancelLocationEdit, locationEdit, suggestionsLoading = false, suggestionsError = '', qualificationFilter, onQualificationFilterChange,
+    pilotAreas = {}, jobContext, onJobContextChange, onConfirmLocation, onCancelLocationEdit, locationEdit, suggestionsLoading = false, suggestionsError = '', qualificationFilter, onQualificationFilterChange, rankingStrategy, onRankingStrategyChange,
     history = [], completionJobs = [], conversations = [], notifications = [], unreadNotificationsCount = 0, onOpenNotification, pendingReviewsCount = 0,
 }) => {
     const [activeTab, setActiveTab, backTo] = useMobileTab('home', { history: 'bookings', upcoming: 'bookings' });
@@ -251,6 +252,9 @@ const MobileDashboard = ({
                     {selectedCategory && jobContext.area && <section aria-label={`${selectedCategory.name} providers`}>
                         <JobContextFields value={jobContext} onChange={onJobContextChange} onEdit={() => setActiveTab('job-location', serviceStep(selectedCategory))} />
                         <ServiceQualificationFilter value={qualificationFilter} onChange={onQualificationFilterChange} />
+                        <div style={{ marginTop: 12 }}>
+                            <ProviderRankingStrategyFilter value={rankingStrategy} onChange={onRankingStrategyChange} />
+                        </div>
                         <h2 className={styles.providersHeading} style={{ marginTop: 18 }}>Suggested providers for {selectedCategory.name}</h2>
                         {jobContext.area && <p className={styles.resultCount}>{repairers.length} providers found in {jobContext.areaLabel}</p>}
                         {suggestionsLoading ? <p role="status" className={styles.searchHint}>Loading suggested providers…</p> : suggestionsError ? <p role="alert" className={styles.searchHint}>{suggestionsError}</p> : repairers.length ? <div className={styles.stack}>{repairers.map(provider => <ProviderCard pilotAreas={pilotAreas} key={provider.user_id || provider.id} provider={provider} onSelect={openProvider} />)}</div> : <EmptyState icon={FiSearch} title="No providers found" action={<button type="button" className={styles.primary} onClick={findProviders}>Explore Services</button>}>No providers match the selected filters.</EmptyState>}

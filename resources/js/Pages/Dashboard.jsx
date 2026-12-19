@@ -50,6 +50,7 @@ export default function Dashboard({
         return serviceCategories.find(category => category.slug === slug) ?? null;
     });
     const [qualificationFilter, setQualificationFilter] = useState(restoredDraft?.qualificationFilter ?? 'all');
+    const [rankingStrategy, setRankingStrategy] = useState(restoredDraft?.rankingStrategy ?? 'balanced');
     const [locationEdit, setLocationEdit] = useState(0);
     const [locationRevision, setLocationRevision] = useState(0);
     const editingBooking = useRef(null);
@@ -61,8 +62,8 @@ export default function Dashboard({
     const [conversationSummaries, setConversationSummaries] = useState(() => sortConversations(conversations));
 
     useEffect(() => {
-        discoveryDraft = { userId: user.user_id, jobContext, qualificationFilter };
-    }, [user.user_id, jobContext, qualificationFilter]);
+        discoveryDraft = { userId: user.user_id, jobContext, qualificationFilter, rankingStrategy };
+    }, [user.user_id, jobContext, qualificationFilter, rankingStrategy]);
 
     useEffect(() => () => {
         if (window.location.pathname !== '/app') discoveryDraft = undefined;
@@ -79,7 +80,7 @@ export default function Dashboard({
         }
         const controller = new AbortController();
         const data = { category: selectedCategory.slug, area: jobContext.area, qualification: qualificationFilter,
-            latitude: jobContext.latitude, longitude: jobContext.longitude };
+            strategy: rankingStrategy, latitude: jobContext.latitude, longitude: jobContext.longitude };
         if (jobContext.date && jobContext.time) data.scheduled_at = `${jobContext.date} ${jobContext.time}`;
         setSuggestedProviders([]);
         setSuggestionsLoading(true);
@@ -102,7 +103,7 @@ export default function Dashboard({
             })
             .finally(() => { if (!controller.signal.aborted) setSuggestionsLoading(false); });
         return () => controller.abort();
-    }, [selectedCategory?.slug, qualificationFilter, jobContext.area, jobContext.latitude, jobContext.longitude, jobContext.date, jobContext.time, locationRevision]);
+    }, [selectedCategory?.slug, qualificationFilter, rankingStrategy, jobContext.area, jobContext.latitude, jobContext.longitude, jobContext.date, jobContext.time, locationRevision]);
 
     useEffect(() => {
         let refreshing = false;
@@ -262,6 +263,8 @@ export default function Dashboard({
         suggestionsError,
         qualificationFilter,
         onQualificationFilterChange: setQualificationFilter,
+        rankingStrategy,
+        onRankingStrategyChange: setRankingStrategy,
         selectedCategory,
         onSelectCategory: setSelectedCategory,
         

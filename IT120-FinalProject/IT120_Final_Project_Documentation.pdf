@@ -1,0 +1,335 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 8367 >>
+stream
+q 1.50 w 0.940 0.990 0.980 rg 0.060 0.460 0.430 RG 46.00 715.89 503.28 78.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 13.0 Tf 60.00 773.89 Td (CARAGA STATE UNIVERSITY) Tj ET Q
+q 0.200 0.250 0.330 rg BT /F1 9.2 Tf 60.00 758.89 Td (COLLEGE OF COMPUTING AND INFORMATION SCIENCES  |  Ampayon, Butuan City) Tj ET Q
+q 0.060 0.460 0.430 rg BT /F2 9.8 Tf 60.00 742.89 Td (IT 120 - Integrative Programming and Technologies 2  \(1st Semester, A.Y. 2026-2027\)) Tj ET Q
+q 0.060 0.090 0.160 rg BT /F2 11.2 Tf 60.00 725.89 Td (Final Project: SkillLink \(FixMe\) - Dockerized Appointment & Service Booking System) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 701.89 Td (Group Members: Lloyd Bill Lariosa \(Leader\), Ivy Tabada, Junalea Mhae Gallogo) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 684.09 Td (Project Option: Option 1 - Containerize an Existing Website/System \(Appointment & Local Service) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 670.29 Td (Booking System\). Stack: Laravel 12 \(PHP 8.3\), React 19 \(Inertia.js + Tailwind CSS v4\), Apache) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 656.49 Td (2.4, MySQL 8.0, Docker & Docker Compose.) Tj ET Q
+q 0.060 0.460 0.430 rg BT /F2 12.5 Tf 46.00 630.69 Td (1. System Overview & Main Features) Tj ET Q
+q 1.10 w 0.750 0.820 0.880 RG 46.00 625.69 m 549.28 625.69 l S Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 610.69 Td (SkillLink \(FixMe\) is a full-stack web-based appointment scheduling and local service) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 596.89 Td (marketplace serving pilot municipalities in Agusan del Norte \(Butuan City, Buenavista, and) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 583.09 Td (Cabadbaran City\). Customers discover skilled service providers across 18 active categories) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 569.29 Td (\(Plumbing, Electrical, Carpentry, Air Conditioning, Computer Services, etc.\), compare real-time) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 555.49 Td (availability, book conflict-free 2-hour appointment slots, communicate via in-app messaging,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 541.69 Td (and submit verified post-service star ratings.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 523.89 Td (*  Create Operations: Customer & Provider onboarding, weekly availability schedules,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 510.69 Td (   transactional appointment booking requests \(POST /bookings\), chat messages, and 1-5 star) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 497.49 Td (   customer reviews.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 482.29 Td (*  Read / Discovery Operations: Service catalog browsing, map-pinned provider discovery) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 469.09 Td (   \(POST /provider-suggestions\) powered by interchangeable Strategy Pattern ranking) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 455.89 Td (   algorithms, and live booking dashboards.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 440.69 Td (*  Update & Delete Operations: Provider working-hours updates, booking lifecycle) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 427.49 Td (   transitions \(Pending -> Approved -> Completed -> Accepted\), and cancellation of pending) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 414.29 Td (   requests.) Tj ET Q
+q 0.060 0.460 0.430 rg BT /F2 12.5 Tf 46.00 391.09 Td (2. Technologies Used) Tj ET Q
+q 1.10 w 0.750 0.820 0.880 RG 46.00 386.09 m 549.28 386.09 l S Q
+q 0.80 w 0.910 0.940 0.970 rg 0.750 0.800 0.860 RG 46.00 357.09 110.00 20.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 8.8 Tf 51.00 364.09 Td (Layer) Tj ET Q
+q 0.80 w 0.910 0.940 0.970 rg 0.750 0.800 0.860 RG 156.00 357.09 155.00 20.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 8.8 Tf 161.00 364.09 Td (Technology & Version) Tj ET Q
+q 0.80 w 0.910 0.940 0.970 rg 0.750 0.800 0.860 RG 311.00 357.09 238.28 20.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 8.8 Tf 316.00 364.09 Td (Role in Containerized System) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 326.09 110.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 345.09 Td (Backend Framework) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 156.00 326.09 155.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 161.00 345.09 Td (PHP 8.3, Laravel 12) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 311.00 326.09 238.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 345.09 Td (REST/Inertia controllers, auth, Eloquent ORM,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 333.59 Td (slot locking, Strategy Pattern context) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 295.09 110.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 314.09 Td (Frontend UI) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 156.00 295.09 155.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 161.00 314.09 Td (React 19, Inertia 2, Tailwind) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 161.00 302.59 Td (v4, Vite 7) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 311.00 295.09 238.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 314.09 Td (Responsive Desktop & Mobile dashboards, Leaflet) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 302.59 Td (map pinning, live strategy dropdown) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 264.09 110.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 283.09 Td (Web Server) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 156.00 264.09 155.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 161.00 283.09 Td (Apache 2.4 \(php:8.3-apache\)) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 311.00 264.09 238.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 283.09 Td (Serves compiled Vite bundle and routes requests) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 271.59 Td (to public/index.php on port 8000) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 233.09 110.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 252.09 Td (Database Service) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 156.00 233.09 155.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 161.00 252.09 Td (MySQL 8.0 \(mysql:8.0\)) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 311.00 233.09 238.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 252.09 Td (Dedicated database container storing users,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 240.59 Td (profiles, bookings, chats, and reviews) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 202.09 110.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 221.09 Td (Containerization) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 156.00 202.09 155.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 161.00 221.09 Td (Docker 29.10 & Docker Compose) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 161.00 209.59 Td (v5) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 311.00 202.09 238.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 221.09 Td (Multi-stage image build, multi-service) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 316.00 209.59 Td (networking, port mapping, named volumes) Tj ET Q
+q 0.060 0.460 0.430 rg BT /F2 12.5 Tf 46.00 178.09 Td (3. Software Design Pattern Implementation) Tj ET Q
+q 1.10 w 0.750 0.820 0.880 RG 46.00 173.09 m 549.28 173.09 l S Q
+q 0.060 0.090 0.160 rg BT /F2 10.5 Tf 46.00 154.09 Td (3.1 Selected Design Pattern & Purpose) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 139.09 Td (Selected Pattern: Strategy Design Pattern \(Behavioral Pattern\), operating alongside Laravel's) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 125.29 Td (MVC architecture. Its purpose is to define a family of interchangeable algorithms, encapsulate) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 111.49 Td (each algorithm in its own class behind a shared interface, and allow the active algorithm to be) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 97.69 Td (selected dynamically at runtime without modifying the calling context.) Tj ET Q
+q 0.45 0.50 0.58 rg BT /F1 8.2 Tf 46.00 24.00 Td (IT 120 Final Project Documentation - SkillLink \(FixMe\)  |  Page 1 of 3) Tj ET Q
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 7895 >>
+stream
+q 0.060 0.090 0.160 rg BT /F2 10.5 Tf 46.00 789.89 Td (3.2 Reason for Selection) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 774.89 Td (In an appointment marketplace, different booking situations demand different provider ranking) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 761.09 Td (rules: routine appointments need a balance of proximity and open slot availability; high-trust) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 747.29 Td (jobs prioritize top-rated providers; and urgent repairs require the closest provider.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 733.49 Td (Encapsulating each scoring and sorting rule behind ProviderRankingStrategyInterface eliminates) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 719.69 Td (rigid conditional branching inside ProviderRanking and satisfies the Open/Closed and Single) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 705.89 Td (Responsibility principles.) Tj ET Q
+q 0.060 0.090 0.160 rg BT /F2 10.5 Tf 46.00 684.09 Td (3.3 System Integration & Architecture Diagram) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 669.09 Td (*  Strategy Interface: app/Services/Ranking/ProviderRankingStrategyInterface.php declares) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 655.89 Td (   key\(\), label\(\), calculateScore\(...\), and compare\(a, b\).) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 640.69 Td (*  Concrete Strategies: BalancedRankingStrategy \('balanced'\), TopRatedRankingStrategy) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 627.49 Td (   \('top_rated'\), and NearestDistanceRankingStrategy \('nearest'\).) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 612.29 Td (*  Context & UI Client: ProviderRanking resolves the chosen strategy and delegates) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 599.09 Td (   scoring/sorting; ProviderSuggestionController & ProviderRankingStrategyFilter.jsx expose) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 585.89 Td (   runtime selection in the browser.) Tj ET Q
+q 1.00 w 0.990 0.990 1.000 rg 0.750 0.800 0.860 RG 46.00 389.69 503.28 185.00 re B Q
+q 1.10 w 0.950 0.970 0.990 rg 0.390 0.450 0.550 RG 56.00 512.69 145.00 50.00 re B Q
+q 0.090 0.140 0.210 rg BT /F2 8.3 Tf 63.00 547.69 Td (ProviderSuggestionController) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.4 Tf 63.00 533.69 Td (+ index\(Request, Ranking\)) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.5 Tf 63.00 521.69 Td (Validates strategy param) Tj ET Q
+q 1.30 w 0.930 0.990 0.970 rg 0.060 0.460 0.430 RG 221.00 512.69 152.00 50.00 re B Q
+q 0.060 0.460 0.430 rg BT /F2 8.5 Tf 229.00 547.69 Td (ProviderRanking \(Context\)) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.4 Tf 229.00 533.69 Td (+ resolveStrategy\(key\)) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.4 Tf 229.00 521.69 Td (+ rank\(..., strategyKey\)) Tj ET Q
+q 1.30 w 0.930 0.960 1.000 rg 0.110 0.310 0.850 RG 393.00 512.69 146.00 50.00 re B Q
+q 0.110 0.310 0.850 rg BT /F2 8.0 Tf 400.00 547.69 Td (<<interface>> RankingStrategy) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.2 Tf 400.00 533.69 Td (+ calculateScore\(...\): float) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.2 Tf 400.00 521.69 Td (+ compare\(a, b\): int) Tj ET Q
+q 1.30 w 0.060 0.460 0.430 RG 201.00 537.69 m 221.00 537.69 l S Q
+q 1.30 w 0.110 0.310 0.850 RG 373.00 537.69 m 393.00 537.69 l S Q
+q 1.10 w 0.060 0.460 0.430 RG [4 3] 0 d 132.00 485.69 m 466.00 485.69 l S Q
+q 1.10 w 0.060 0.460 0.430 RG [4 3] 0 d 466.00 485.69 m 466.00 512.69 l S Q
+q 1.10 w 1.000 1.000 1.000 rg 0.060 0.460 0.430 RG 56.00 413.69 152.00 56.00 re B Q
+q 0.060 0.350 0.330 rg BT /F2 8.2 Tf 63.00 454.69 Td (BalancedRankingStrategy) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.4 Tf 63.00 439.69 Td (key = "balanced") Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.6 Tf 63.00 424.69 Td (Proximity \(60\) + Slot \(40\)) Tj ET Q
+q 1.10 w 0.060 0.460 0.430 RG [4 3] 0 d 132.00 469.69 m 132.00 485.69 l S Q
+q 1.10 w 1.000 1.000 1.000 rg 0.060 0.460 0.430 RG 221.00 413.69 152.00 56.00 re B Q
+q 0.060 0.350 0.330 rg BT /F2 8.2 Tf 228.00 454.69 Td (TopRatedRankingStrategy) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.4 Tf 228.00 439.69 Td (key = "top_rated") Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.6 Tf 228.00 424.69 Td (5.0* Rating + Review Count) Tj ET Q
+q 1.10 w 0.060 0.460 0.430 RG [4 3] 0 d 297.00 469.69 m 297.00 485.69 l S Q
+q 1.10 w 1.000 1.000 1.000 rg 0.060 0.460 0.430 RG 387.00 413.69 152.00 56.00 re B Q
+q 0.060 0.350 0.330 rg BT /F2 8.2 Tf 394.00 454.69 Td (NearestDistanceStrategy) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.4 Tf 394.00 439.69 Td (key = "nearest") Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.6 Tf 394.00 424.69 Td (Shortest Distance \(km\)) Tj ET Q
+q 1.10 w 0.060 0.460 0.430 RG [4 3] 0 d 463.00 469.69 m 463.00 485.69 l S Q
+q 0.300 0.350 0.420 rg BT /F1 8.2 Tf 58.00 396.69 Td (Figure 1. UML Class Diagram of the Strategy Pattern in SkillLink's Provider Ranking Module.) Tj ET Q
+q 0.060 0.090 0.160 rg BT /F2 10.5 Tf 46.00 373.69 Td (3.4 Source Code Snippets) Tj ET Q
+q 0.80 w 0.060 0.090 0.160 rg 0.200 0.250 0.330 RG 46.00 162.29 503.28 204.40 re B Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 353.69 Td (// 1. Strategy Interface: app/Services/Ranking/ProviderRankingStrategyInterface.php) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 342.49 Td (interface ProviderRankingStrategyInterface {) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 331.29 Td (    public function key\(\): string;) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 320.09 Td (    public function label\(\): string;) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 308.89 Td (    public function calculateScore\(?float $distanceKm, ?bool $available,) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 297.69 Td (        ?float $averageRating, int $reviewCount, float $rangeKm\): float;) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 286.49 Td (    public function compare\(array $a, array $b\): int;) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 275.29 Td (}) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 264.09 Td () Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 252.89 Td (// 2. Strategy Context: app/Services/ProviderRanking.php) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 241.69 Td ($this->registerStrategy\(new BalancedRankingStrategy\(\)\);) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 230.49 Td ($this->registerStrategy\(new TopRatedRankingStrategy\(\)\);) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 219.29 Td ($this->registerStrategy\(new NearestDistanceRankingStrategy\(\)\);) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 208.09 Td ($strategy = $this->resolveStrategy\($strategyKey\);) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 196.89 Td ($score = $strategy->calculateScore\() Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 185.69 Td (    $distance, $available, $averageRating, $reviewCount, $range) Tj ET Q
+q 0.950 0.970 0.990 rg BT /F3 8.2 Tf 56.00 174.49 Td (\);) Tj ET Q
+q 0.060 0.090 0.160 rg BT /F2 10.5 Tf 46.00 148.29 Td (3.5 Benefits and Limitations) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 133.29 Td (*  Benefits: \(1\) Open/Closed Principle: new ranking strategies can be registered without) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 120.09 Td (   modifying existing strategy classes; \(2\) Single Responsibility: separates database) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 106.89 Td (   queries from scoring formulas; \(3\) Isolated PHPUnit testability.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 91.69 Td (*  Limitations: \(1\) Introduces additional interface and concrete class files; \(2\)) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 78.49 Td (   Clients/UI dropdowns must stay synchronized with valid strategy keys.) Tj ET Q
+q 0.45 0.50 0.58 rg BT /F1 8.2 Tf 46.00 24.00 Td (IT 120 Final Project Documentation - SkillLink \(FixMe\)  |  Page 2 of 3) Tj ET Q
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 11160 >>
+stream
+q 0.060 0.460 0.430 rg BT /F2 12.5 Tf 46.00 785.89 Td (4. Docker Architecture & Multi-Container Configuration) Tj ET Q
+q 1.10 w 0.750 0.820 0.880 RG 46.00 780.89 m 549.28 780.89 l S Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 765.89 Td (Unlike traditional virtual machines that run a separate guest OS kernel per instance, Docker) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 752.09 Td (containers share the host kernel while isolating processes, filesystems, and network) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 738.29 Td (interfaces. SkillLink uses a multi-stage Dockerfile \(Stage 1: node:22-alpine compiling Vite) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 724.49 Td (assets; Stage 2: php:8.3-apache with pdo_mysql, pdo_sqlite, gd, zip, mbstring, bcmath,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.8 Tf 46.00 710.69 Td (Composer, and docker/entrypoint.sh\) orchestrated with MySQL 8.0 via Docker Compose.) Tj ET Q
+q 1.00 w 0.990 0.990 1.000 rg 0.750 0.800 0.860 RG 46.00 548.89 503.28 148.00 re B Q
+q 1.00 w 0.970 0.980 0.990 rg 0.550 0.620 0.700 RG 181.00 570.89 358.28 116.00 re B Q
+q 0.280 0.330 0.410 rg BT /F2 8.2 Tf 189.00 674.89 Td (Docker Compose Bridge Network: skilllink-network) Tj ET Q
+q 1.20 w 0.930 0.960 1.000 rg 0.110 0.310 0.850 RG 56.00 612.89 98.00 54.00 re B Q
+q 0.110 0.310 0.850 rg BT /F2 8.6 Tf 66.00 648.89 Td (Web Browser) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F3 7.6 Tf 66.00 634.89 Td (localhost:8080) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.5 Tf 66.00 621.89 Td (HTTP Client) Tj ET Q
+q 1.30 w 0.930 0.990 0.970 rg 0.060 0.460 0.430 RG 194.00 612.89 155.00 54.00 re B Q
+q 0.060 0.460 0.430 rg BT /F2 8.6 Tf 202.00 649.89 Td (skilllink-app Container) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.8 Tf 202.00 635.89 Td (PHP 8.3 + Apache \(:8000\)) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.8 Tf 202.00 621.89 Td (Laravel 12 + React 19 UI) Tj ET Q
+q 1.30 w 1.000 0.970 0.930 rg 0.760 0.250 0.050 RG 384.00 612.89 150.00 54.00 re B Q
+q 0.600 0.200 0.050 rg BT /F2 8.6 Tf 392.00 649.89 Td (skilllink-db Container) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.8 Tf 392.00 635.89 Td (MySQL 8.0 \(:3306\)) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 7.8 Tf 392.00 621.89 Td (Healthchecked Service) Tj ET Q
+q 0.90 w 0.890 0.920 0.960 rg 0.400 0.460 0.550 RG 202.00 576.89 140.00 22.00 re B Q
+q 0.090 0.140 0.210 rg BT /F2 7.5 Tf 208.00 584.89 Td (Vol: skilllink_storage_data) Tj ET Q
+q 0.90 w 1.000 0.930 0.840 rg 0.760 0.250 0.050 RG 389.00 576.89 140.00 22.00 re B Q
+q 0.600 0.200 0.050 rg BT /F2 7.5 Tf 395.00 584.89 Td (Vol: skilllink_mysql_data) Tj ET Q
+q 1.40 w 0.110 0.310 0.850 RG 154.00 639.89 m 194.00 639.89 l S Q
+q 0.110 0.310 0.850 rg BT /F2 7.0 Tf 157.00 643.89 Td (8080:8000) Tj ET Q
+q 1.40 w 0.110 0.310 0.850 RG 349.00 639.89 m 384.00 639.89 l S Q
+q 0.110 0.310 0.850 rg BT /F2 7.0 Tf 353.00 643.89 Td (db:3306) Tj ET Q
+q 1.10 w 0.400 0.460 0.550 RG 272.00 612.89 m 272.00 598.89 l S Q
+q 1.10 w 0.760 0.250 0.050 RG 459.00 612.89 m 459.00 598.89 l S Q
+q 0.300 0.350 0.420 rg BT /F1 8.2 Tf 58.00 555.89 Td (Figure 2. Multi-Container Docker Compose Architecture with Port Mapping, Network & Persistent Volumes.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 536.89 Td (*  Port Mapping: Host port 8080 maps to web container port 8000 \(8080:8000\) for browser) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 523.69 Td (   access at http://localhost:8080; host port 33060 maps to MySQL port 3306.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 508.49 Td (*  Environment Variables: Configured via docker-compose.yml and .env.example \(DB_HOST=db,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 495.29 Td (   DOCKER_DB_DATABASE, DOCKER_DB_USERNAME, DOCKER_DB_PASSWORD, SEED_DEMO_DATA\). Real .env) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 482.09 Td (   files are gitignored and dockerignored.) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 466.89 Td (*  Volume Management: Named volume skilllink_mysql_data persists /var/lib/mysql across) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 453.69 Td (   container restarts and docker compose down/up cycles; skilllink_storage_data persists) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 9.5 Tf 54.00 440.49 Td (   /var/www/html/storage/app.) Tj ET Q
+q 0.060 0.460 0.430 rg BT /F2 12.5 Tf 46.00 417.29 Td (5. Implementation, Container Lifecycle & Testing Results) Tj ET Q
+q 1.10 w 0.750 0.820 0.880 RG 46.00 412.29 m 549.28 412.29 l S Q
+q 0.80 w 0.910 0.940 0.970 rg 0.750 0.800 0.860 RG 46.00 383.29 95.00 20.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 8.8 Tf 51.00 390.29 Td (Test Area) Tj ET Q
+q 0.80 w 0.910 0.940 0.970 rg 0.750 0.800 0.860 RG 141.00 383.29 165.00 20.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 8.8 Tf 146.00 390.29 Td (Command / Verification Performed) Tj ET Q
+q 0.80 w 0.910 0.940 0.970 rg 0.750 0.800 0.860 RG 306.00 383.29 188.28 20.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 8.8 Tf 311.00 390.29 Td (Observed Result) Tj ET Q
+q 0.80 w 0.910 0.940 0.970 rg 0.750 0.800 0.860 RG 494.28 383.29 55.00 20.00 re B Q
+q 0.060 0.090 0.160 rg BT /F2 8.8 Tf 499.28 390.29 Td (Status) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 352.29 95.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 371.29 Td (Multi-Stage Build) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 141.00 352.29 165.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 371.29 Td (docker compose up --build -d) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 306.00 352.29 188.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 371.29 Td (Built skilllink-app:latest \(Vite + PHP) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 359.79 Td (8.3 Apache\) cleanly) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 494.28 352.29 55.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 499.28 371.29 Td (PASSED) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 321.29 95.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 340.29 Td (Service Health) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 141.00 321.29 165.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 340.29 Td (docker compose ps) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 306.00 321.29 188.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 340.29 Td (skilllink-db healthy \(:3306\);) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 328.79 Td (skilllink-app Up \(8080->8000\)) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 494.28 321.29 55.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 499.28 340.29 Td (PASSED) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 290.29 95.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 309.29 Td (Auto Migrate &) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 297.79 Td (Seed) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 141.00 290.29 165.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 309.29 Td (docker logs skilllink-app) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 306.00 290.29 188.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 309.29 Td (26 migrations applied; 18 skills +) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 297.79 Td (Butuan demo users seeded) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 494.28 290.29 55.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 499.28 309.29 Td (PASSED) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 259.29 95.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 278.29 Td (HTTP Accessibility) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 141.00 259.29 165.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 278.29 Td (GET http://localhost:8080) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 306.00 259.29 188.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 278.29 Td (Returned HTTP 200 OK with compiled) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 266.79 Td (React/Inertia frontend) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 494.28 259.29 55.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 499.28 278.29 Td (PASSED) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 216.79 95.00 42.50 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 247.29 Td (Strategy Pattern) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 235.79 Td (Tests) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 141.00 216.79 165.00 42.50 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 247.29 Td (docker exec -e APP_ENV=testing) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 235.79 Td (... skilllink-app php artisan) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 224.29 Td (test --filter=ProviderRanking) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 306.00 216.79 188.28 42.50 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 247.29 Td (7 passed \(126 assertions\): balanced,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 235.79 Td (top_rated, and nearest strategies) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 494.28 216.79 55.00 42.50 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 499.28 247.29 Td (PASSED) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 185.79 95.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 204.79 Td (Volume Persistence) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 141.00 185.79 165.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 204.79 Td (docker compose down && docker) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 193.29 Td (compose up -d) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 306.00 185.79 188.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 204.79 Td (MySQL records persisted intact in) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 193.29 Td (skilllink_mysql_data) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 494.28 185.79 55.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 499.28 204.79 Td (PASSED) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 46.00 154.79 95.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 173.79 Td (Lifecycle) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 51.00 162.29 Td (Operations) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 141.00 154.79 165.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 173.79 Td (docker ps, logs, inspect, stop,) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 146.00 162.29 Td (start) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 306.00 154.79 188.28 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 173.79 Td (Verified full container lifecycle &) Tj ET Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 311.00 162.29 Td (log inspection via CLI) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.800 0.840 0.890 RG 494.28 154.79 55.00 31.00 re B Q
+q 0.090 0.140 0.210 rg BT /F1 8.6 Tf 499.28 173.79 Td (PASSED) Tj ET Q
+q 0.45 0.50 0.58 rg BT /F1 8.2 Tf 46.00 24.00 Td (IT 120 Final Project Documentation - SkillLink \(FixMe\)  |  Page 3 of 3) Tj ET Q
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000134 00000 n 
+0000000231 00000 n 
+0000000333 00000 n 
+0000000428 00000 n 
+0000000580 00000 n 
+0000008999 00000 n 
+0000009151 00000 n 
+0000017098 00000 n 
+0000017252 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+28466
+%%EOF

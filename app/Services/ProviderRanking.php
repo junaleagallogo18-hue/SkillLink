@@ -4,24 +4,75 @@ namespace App\Services;
 
 use App\Models\RepairerProfile;
 use App\Models\Skill;
+use App\Services\Ranking\BalancedRankingStrategy;
+use App\Services\Ranking\NearestDistanceRankingStrategy;
+use App\Services\Ranking\ProviderRankingStrategyInterface;
+use App\Services\Ranking\TopRatedRankingStrategy;
 use App\Support\ProviderListing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 
 /**
- * Pilot ranking: 60 * max(0, 1 - straight-line km / 50) + 40 if the
- * requested slot is available. With no slot, availability adds zero points.
- * Profiles without a saved provider pin or a chosen job pin sort after those
- * with a calculable distance. Unknown-distance profiles sort by requested
- * availability (when known), then display name and profile ID.
- * Certificate data is deliberately excluded.
+ * Strategy Context for ranking service providers during appointment discovery.
+ *
+ * Delegates score calculation and candidate ordering to an interchangeable
+ * ProviderRankingStrategyInterface implementation (default: BalancedRankingStrategy).
+ * Certificate data is deliberately excluded across all ranking strategies.
  */
 class ProviderRanking
 {
-    public function __construct(private BookingSlot $slots, private ServiceQualificationStatus $qualifications, private WeeklyAvailability $availability) {}
+    public const DEFAULT_STRATEGY = 'balanced';
 
-    public function rank(Skill $category, string $area, ?float $jobLat, ?float $jobLng, ?CarbonImmutable $requestedAt, int $viewerId): Collection
+    /**
+     * @var array<string, ProviderRankingStrategyInterface>
+     */
+    private array $strategies = [];
+
+    public function __construct(
+        private BookingSlot $slots,
+        private ServiceQualificationStatus $qualifications,
+        private WeeklyAvailability $availability
+    ) {
+        $this->registerStrategy(new BalancedRankingStrategy());
+        $this->registerStrategy(new TopRatedRankingStrategy());
+        $this->registerStrategy(new NearestDistanceRankingStrategy());
+    }
+
+    public function registerStrategy(ProviderRankingStrategyInterface $strategy): void
     {
+        $this->strategies[$strategy->key()] = $strategy;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function strategyKeys(): array
+    {
+        return ['balanced', 'top_rated', 'nearest'];
+    }
+
+    public function resolveStrategy(?string $strategyKey = null): ProviderRankingStrategyInterface
+    {
+        $key = $strategyKey ?: self::DEFAULT_STRATEGY;
+
+        if (! isset($this->strategies[$key])) {
+            throw new InvalidArgumentException("Unsupported provider ranking strategy [{$key}].");
+        }
+
+        return $this->strategies[$key];
+    }
+
+    public function rank(
+        Skill $category,
+        string $area,
+        ?float $jobLat,
+        ?float $jobLng,
+        ?CarbonImmutable $requestedAt,
+        int $viewerId,
+        ?string $strategyKey = null
+    ): Collection {
+        $strategy = $this->resolveStrategy($strategyKey);
         $range = (float) config('pilot_areas.distance_range_km', 50);
 
         return RepairerProfile::query()
@@ -33,7 +84,7 @@ class ProviderRanking
             ->withAvg('reviews', 'rating')
             ->with(ServiceQualificationStatus::relations())
             ->get()
-            ->map(function (RepairerProfile $profile) use ($category, $jobLat, $jobLng, $requestedAt, $range) {
+            ->map(function (RepairerProfile $profile) use ($category, $jobLat, $jobLng, $requestedAt, $range, $strategy) {
                 $qualification = $this->qualifications->forProfile($profile)[$category->slug] ?? $this->qualifications->empty();
                 $providerLat = $profile->location?->latitude;
                 $providerLng = $profile->location?->longitude;
@@ -41,14 +92,15 @@ class ProviderRanking
                     ? GeoDistance::between($jobLat, $jobLng, (float) $providerLat, (float) $providerLng)
                     : null;
                 $available = $requestedAt === null ? null : $this->slots->error($profile->id, $requestedAt) === null;
-                $distancePoints = $distance === null ? 0 : 60 * max(0, 1 - $distance / $range);
-                $score = round($distancePoints + ($available ? 40 : 0), 1);
+                $averageRating = $profile->reviews_avg_rating === null ? null : round((float) $profile->reviews_avg_rating, 1);
+                $reviewCount = (int) $profile->reviews_count;
+                $score = $strategy->calculateScore($distance, $available, $averageRating, $reviewCount, $range);
 
                 return [
                     ...ProviderListing::from($profile),
                     'review_summary' => [
-                        'count' => $profile->reviews_count,
-                        'average' => $profile->reviews_avg_rating === null ? null : round((float) $profile->reviews_avg_rating, 1),
+                        'count' => $reviewCount,
+                        'average' => $averageRating,
                     ],
                     'qualification_status' => $qualification['status'],
                     'qualification_reviewed' => $qualification['status'] === 'reviewed',
@@ -62,17 +114,7 @@ class ProviderRanking
                     ],
                 ];
             })
-            ->sort(function ($a, $b) {
-                $left = $a['suggestion']['distance_km'];
-                $right = $b['suggestion']['distance_km'];
-                if (($left === null) !== ($right === null)) return $left === null ? 1 : -1;
-                if ($left !== null && ($points = $b['suggestion']['score'] <=> $a['suggestion']['score'])) return $points;
-                if ($left !== null && ($distance = $left <=> $right)) return $distance;
-                if ($left === null && ($availability = $b['suggestion']['score'] <=> $a['suggestion']['score'])) return $availability;
-                $name = strcasecmp($a['name'] ?? '', $b['name'] ?? '');
-                return $name ?: ($a['repairer_profile']['id'] <=> $b['repairer_profile']['id']);
-            })
+            ->sort(fn (array $a, array $b) => $strategy->compare($a, $b))
             ->values();
     }
-
 }

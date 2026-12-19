@@ -1,0 +1,71 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: skilllink-app:latest
+    container_name: skilllink-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8000"
+    environment:
+      APP_NAME: "${APP_NAME:-SkillLink}"
+      APP_ENV: "${DOCKER_APP_ENV:-local}"
+      APP_DEBUG: "${DOCKER_APP_DEBUG:-true}"
+      APP_URL: "http://localhost:${APP_PORT:-8080}"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: "${DOCKER_DB_DATABASE:-skilllink}"
+      DB_USERNAME: "${DOCKER_DB_USERNAME:-skilllink_user}"
+      DB_PASSWORD: "${DOCKER_DB_PASSWORD:-skilllink_local_pwd}"
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: log
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      GOOGLE_REDIRECT_URL: "${GOOGLE_REDIRECT_URL:-http://127.0.0.1:8080/auth/google/callback}"
+      GOOGLE_REDIRECT_URI: "${GOOGLE_REDIRECT_URI:-http://127.0.0.1:8080/auth/calendar/callback}"
+      SEED_DEMO_DATA: "${SEED_DEMO_DATA:-true}"
+    volumes:
+      - skilllink_storage_data:/var/www/html/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - skilllink-network
+
+  db:
+    image: mysql:8.0
+    container_name: skilllink-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: "${DOCKER_DB_DATABASE:-skilllink}"
+      MYSQL_USER: "${DOCKER_DB_USERNAME:-skilllink_user}"
+      MYSQL_PASSWORD: "${DOCKER_DB_PASSWORD:-skilllink_local_pwd}"
+      MYSQL_ROOT_PASSWORD: "${DOCKER_DB_ROOT_PASSWORD:-skilllink_root_local_pwd}"
+    ports:
+      - "${FORWARD_DB_PORT:-33060}:3306"
+    volumes:
+      - skilllink_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u$$MYSQL_USER", "-p$$MYSQL_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - skilllink-network
+
+volumes:
+  skilllink_mysql_data:
+    driver: local
+  skilllink_storage_data:
+    driver: local
+
+networks:
+  skilllink-network:
+    driver: bridge

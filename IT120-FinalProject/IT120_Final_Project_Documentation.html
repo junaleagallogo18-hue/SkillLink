@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>IT 120 Final Project Documentation — SkillLink (FixMe)</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 18mm 20mm 18mm;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    color: #172335;
+    line-height: 1.52;
+    font-size: 10.5pt;
+    margin: 0;
+    padding: 0;
+  }
+  .header-banner {
+    border-bottom: 3px solid #0f766e;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    text-align: center;
+  }
+  .uni {
+    font-size: 13pt;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #0f172a;
+    margin: 0;
+  }
+  .college {
+    font-size: 10pt;
+    font-weight: 600;
+    color: #334155;
+    margin: 2px 0 10px 0;
+  }
+  .course-pill {
+    display: inline-block;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    color: #0f766e;
+    font-weight: 700;
+    font-size: 9.5pt;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  h1.doc-title {
+    font-size: 15.5pt;
+    line-height: 1.28;
+    color: #0f172a;
+    margin: 8px 0 8px 0;
+  }
+  .meta-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 9.8pt;
+  }
+  .meta-box p {
+    margin: 3px 0;
+  }
+  h2 {
+    font-size: 13pt;
+    color: #0f766e;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding-bottom: 4px;
+    margin-top: 20px;
+    margin-bottom: 10px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    color: #0f172a;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 6px 0 10px 0;
+  }
+  ul, ol {
+    margin: 6px 0 10px 0;
+    padding-left: 20px;
+  }
+  li {
+    margin-bottom: 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px 0;
+    font-size: 9.5pt;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+  }
+  pre {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 10px 12px;
+    border-radius: 7px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    line-height: 1.42;
+    overflow-x: hidden;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 8px 0 12px 0;
+    page-break-inside: avoid;
+  }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 9.2pt;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    color: inherit;
+  }
+  .diagram-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 12px;
+    margin: 12px 0 16px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  .diagram-caption {
+    font-size: 9pt;
+    color: #475569;
+    margin-top: 6px;
+    font-style: italic;
+  }
+  .badge-pass {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 8.5pt;
+  }
+  .page-break {
+    page-break-before: always;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header-banner">
+    <p class="uni">CARAGA STATE UNIVERSITY</p>
+    <p class="college">COLLEGE OF COMPUTING AND INFORMATION SCIENCES &bull; Ampayon, Butuan City</p>
+    <span class="course-pill">IT 120 &ndash; Integrative Programming and Technologies 2 &bull; 1st Semester, A.Y. 2026&ndash;2027</span>
+    <h1 class="doc-title">SkillLink (FixMe): Containerization and Deployment of a Web-Based Appointment &amp; Local Service Booking System Using Docker</h1>
+  </div>
+
+  <div class="meta-box">
+    <p><strong>Project Option:</strong> Option 1 &mdash; Containerize an Existing Web-Based System (Laravel 12 + React 19 + MySQL 8.0)</p>
+    <p><strong>Application Category:</strong> Appointment Scheduling &amp; Local Service Marketplace System</p>
+    <p><strong>Implemented Software Design Pattern:</strong> Strategy Pattern (<code>ProviderRankingStrategyInterface</code> &amp; 3 Concrete Ranking Strategies)</p>
+    <p><strong>Multi-Container Stack:</strong> <code>skilllink-app</code> (PHP 8.3 + Apache + Vite UI) &amp; <code>skilllink-db</code> (MySQL 8.0 with Persistent Volumes)</p>
+  </div>
+
+  <h2>1. System Overview</h2>
+  <p>
+    <strong>SkillLink</strong> (<em>FixMe</em>) is a functional web-based appointment scheduling and local service marketplace tailored for pilot municipalities in Agusan del Norte (<em>Butuan City, Buenavista, and Cabadbaran City</em>). It connects customers seeking home, technical, and personal services (Plumbing, Electrical, Carpentry, Air Conditioning, Appliance Repair, Computer Services, and 12 additional categories) with local service providers.
+  </p>
+  <p>
+    For this final project, SkillLink is containerized into a portable, reproducible <strong>multi-container Docker environment</strong> using a multi-stage <code>Dockerfile</code> and <code>docker-compose.yml</code>. On startup, the application container automatically coordinates with a dedicated <strong>MySQL 8.0</strong> database service over an isolated bridge network, runs database migrations, and provisions service categories and demonstration accounts.
+  </p>
+
+  <h3>Key Functional Features (CRUD &amp; Booking Workflow)</h3>
+  <ul>
+    <li><strong>Create:</strong> Customer and Provider account onboarding, weekly availability slots, transactional appointment bookings (<code>POST /bookings</code>) with conflict prevention, booking chat messages, and 1&ndash;5 star customer reviews.</li>
+    <li><strong>Read / Discover:</strong> Service category browsing, map-pinned provider discovery (<code>POST /provider-suggestions</code>) with live <strong>Strategy Pattern</strong> ranking selection, and customer/provider appointment dashboards.</li>
+    <li><strong>Update:</strong> Provider schedule management, profile updates, and appointment status lifecycle transitions (<em>Pending &rarr; Approved/Confirmed &rarr; Completed &rarr; Accepted</em>).</li>
+    <li><strong>Delete / Cancel:</strong> Canceling pending booking requests, updating availability schedules, and managing TESDA qualification records.</li>
+  </ul>
+
+  <h2>2. Technologies Used</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Layer</th>
+        <th style="width: 34%;">Technology</th>
+        <th>Purpose in Containerized Architecture</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Backend Application</strong></td>
+        <td>PHP 8.3, Laravel 12</td>
+        <td>REST/Inertia controllers, authentication, Eloquent ORM, slot validation, Strategy Pattern ranking context</td>
+      </tr>
+      <tr>
+        <td><strong>Frontend UI</strong></td>
+        <td>React 19, Inertia.js 2, Tailwind CSS v4, Vite 7, Leaflet</td>
+        <td>Interactive Desktop &amp; Mobile dashboards, map pinning, live ranking strategy selector, booking modals</td>
+      </tr>
+      <tr>
+        <td><strong>Web Server</strong></td>
+        <td>Apache 2.4 (<code>php:8.3-apache</code>)</td>
+        <td>Serves compiled Vite assets and routes requests to Laravel on internal container port <code>8000</code></td>
+      </tr>
+      <tr>
+        <td><strong>Database Service</strong></td>
+        <td>MySQL 8.0 (<code>mysql:8.0</code>)</td>
+        <td>Dedicated relational database container storing accounts, bookings, sessions, chats, and reviews</td>
+      </tr>
+      <tr>
+        <td><strong>Containerization</strong></td>
+        <td>Docker Engine 29.10 &amp; Docker Compose v5</td>
+        <td>Multi-stage image builds, multi-container orchestration, port mapping, environment injection, named volumes</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>3. Software Design Pattern Implementation</h2>
+
+  <h3>3.1 Selected Design Pattern</h3>
+  <p>
+    <strong>Strategy Design Pattern</strong> (Behavioral Design Pattern), operating alongside Laravel&rsquo;s <strong>Model&ndash;View&ndash;Controller (MVC)</strong> architecture.
+  </p>
+
+  <h3>3.2 Purpose</h3>
+  <p>
+    The Strategy Pattern defines a family of algorithms, encapsulates each algorithm into its own class behind a shared interface, and makes the algorithms interchangeable at runtime without modifying the context class or calling controller.
+  </p>
+
+  <h3>3.3 Reason for Selection</h3>
+  <p>
+    When customers search for service providers to book an appointment, there is no single universal sorting rule that fits every scenario:
+  </p>
+  <ul>
+    <li><strong>Scheduled appointments</strong> benefit from a <em>Balanced</em> score weighing proximity (up to 60 points) plus open slot availability (+40 points) at the customer&rsquo;s chosen date and time.</li>
+    <li><strong>Quality-sensitive jobs</strong> prioritize <em>Top Rated</em> providers with the highest verified customer review average and review count.</li>
+    <li><strong>Urgent repairs</strong> prioritize the <em>Nearest</em> provider purely by straight-line distance in kilometers.</li>
+  </ul>
+  <p>
+    Implementing these interchangeable behaviors via the Strategy Pattern prevents monolithic conditional blocks (<code>if / elseif / else</code>) inside <code>ProviderRanking</code>, adheres to the <strong>Open/Closed Principle</strong>, and enables instant runtime switching from the browser UI.
+  </p>
+
+  <h3>3.4 System Integration &amp; Components</h3>
+  <ol>
+    <li><strong>Strategy Interface</strong> (<code>app/Services/Ranking/ProviderRankingStrategyInterface.php</code>): Defines <code>key()</code>, <code>label()</code>, <code>calculateScore(...)</code>, and <code>compare(array $a, array $b)</code>.</li>
+    <li><strong>Concrete Strategies</strong> (<code>app/Services/Ranking/</code>):
+      <ul>
+        <li><code>BalancedRankingStrategy</code> (<code>balanced</code>) &mdash; Combines proximity points (0&ndash;60) and requested slot availability (+40).</li>
+        <li><code>TopRatedRankingStrategy</code> (<code>top_rated</code>) &mdash; Prioritizes verified rating average (0&ndash;70), review volume (0&ndash;15), and slot availability (+15).</li>
+        <li><code>NearestDistanceRankingStrategy</code> (<code>nearest</code>) &mdash; Prioritizes shortest distance in km (0&ndash;100), breaking ties by slot availability.</li>
+      </ul>
+    </li>
+    <li><strong>Context Class</strong> (<code>app/Services/ProviderRanking.php</code>): Registers strategies, resolves the requested strategy key via <code>resolveStrategy()</code>, and delegates scoring and sorting to the active strategy object.</li>
+    <li><strong>Controller &amp; React UI</strong> (<code>ProviderSuggestionController.php</code> &amp; <code>ProviderRankingStrategyFilter.jsx</code>): Exposes a <em>Ranking strategy</em> dropdown in Provider Discovery and passes the chosen strategy key to <code>POST /provider-suggestions</code>.</li>
+  </ol>
+
+  <h3>3.5 Architecture &amp; Class Diagram</h3>
+  <div class="diagram-card">
+    <svg viewBox="0 0 820 360" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Strategy Pattern UML Class Diagram">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+        </marker>
+        <marker id="hollow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+          <path d="M 0 1 L 11 6 L 0 11 z" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+        </marker>
+      </defs>
+
+      <!-- Client / Controller -->
+      <rect x="16" y="20" width="225" height="90" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+      <rect x="16" y="20" width="225" height="26" rx="8" fill="#e2e8f0"/>
+      <text x="128" y="37" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">ProviderSuggestionController</text>
+      <text x="26" y="63" font-size="10" font-family="Consolas, monospace" fill="#334155">+ index(Request, ProviderRanking)</text>
+      <text x="26" y="81" font-size="9.5" fill="#475569">Validates strategy key from React</text>
+      <text x="26" y="96" font-size="9.5" fill="#475569">UI &amp; invokes Context::rank()</text>
+
+      <!-- Context -->
+      <rect x="285" y="16" width="245" height="102" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+      <rect x="285" y="16" width="245" height="26" rx="8" fill="#0f766e"/>
+      <text x="407" y="33" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">ProviderRanking (Context)</text>
+      <text x="295" y="58" font-size="10" font-family="Consolas, monospace" fill="#134e4a">- strategies: array</text>
+      <text x="295" y="75" font-size="10" font-family="Consolas, monospace" fill="#134e4a">+ registerStrategy(strategy)</text>
+      <text x="295" y="92" font-size="10" font-family="Consolas, monospace" fill="#134e4a">+ resolveStrategy(key)</text>
+      <text x="295" y="108" font-size="10" font-family="Consolas, monospace" fill="#134e4a">+ rank(..., strategyKey)</text>
+
+      <!-- Strategy Interface -->
+      <rect x="572" y="16" width="232" height="102" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+      <rect x="572" y="16" width="232" height="28" rx="8" fill="#1d4ed8"/>
+      <text x="688" y="34" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff">&laquo;interface&raquo; RankingStrategy</text>
+      <text x="582" y="60" font-size="10" font-family="Consolas, monospace" fill="#1e3a8a">+ key(): string</text>
+      <text x="582" y="77" font-size="10" font-family="Consolas, monospace" fill="#1e3a8a">+ label(): string</text>
+      <text x="582" y="94" font-size="10" font-family="Consolas, monospace" fill="#1e3a8a">+ calculateScore(...): float</text>
+      <text x="582" y="110" font-size="10" font-family="Consolas, monospace" fill="#1e3a8a">+ compare(a, b): int</text>
+
+      <!-- Arrows top row -->
+      <line x1="241" y1="66" x2="282" y2="66" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <line x1="530" y1="66" x2="569" y2="66" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+      <!-- Concrete Strategies -->
+      <rect x="28" y="220" width="238" height="118" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+      <rect x="28" y="220" width="238" height="26" rx="8" fill="#ccfbf1"/>
+      <text x="147" y="237" font-size="10.5" font-weight="700" text-anchor="middle" fill="#115e59">BalancedRankingStrategy</text>
+      <text x="38" y="262" font-size="9.8" font-family="Consolas, monospace" fill="#0f172a">key() = "balanced"</text>
+      <text x="38" y="280" font-size="9.5" fill="#334155">60 * (1 - dist/range)</text>
+      <text x="38" y="295" font-size="9.5" fill="#334155">+ 40 if slot available</text>
+      <text x="38" y="316" font-size="9.2" fill="#0f766e" font-weight="600">Default appointment ranking</text>
+
+      <rect x="291" y="220" width="238" height="118" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+      <rect x="291" y="220" width="238" height="26" rx="8" fill="#ccfbf1"/>
+      <text x="410" y="237" font-size="10.5" font-weight="700" text-anchor="middle" fill="#115e59">TopRatedRankingStrategy</text>
+      <text x="301" y="262" font-size="9.8" font-family="Consolas, monospace" fill="#0f172a">key() = "top_rated"</text>
+      <text x="301" y="280" font-size="9.5" fill="#334155">(avgRating / 5) * 70</text>
+      <text x="301" y="295" font-size="9.5" fill="#334155">+ reviewVolume + slotBonus</text>
+      <text x="301" y="316" font-size="9.2" fill="#0f766e" font-weight="600">Orders 5.0★ providers first</text>
+
+      <rect x="554" y="220" width="246" height="118" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+      <rect x="554" y="220" width="246" height="26" rx="8" fill="#ccfbf1"/>
+      <text x="677" y="237" font-size="10.5" font-weight="700" text-anchor="middle" fill="#115e59">NearestDistanceRankingStrategy</text>
+      <text x="564" y="262" font-size="9.8" font-family="Consolas, monospace" fill="#0f172a">key() = "nearest"</text>
+      <text x="564" y="280" font-size="9.5" fill="#334155">100 * (1 - dist/range)</text>
+      <text x="564" y="295" font-size="9.5" fill="#334155">Sorts shortest km first</text>
+      <text x="564" y="316" font-size="9.2" fill="#0f766e" font-weight="600">Ideal for urgent nearby jobs</text>
+
+      <!-- Dashed realization lines to interface -->
+      <path d="M 147 220 L 147 170 L 688 170 L 688 121" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#hollow)"/>
+      <path d="M 410 220 L 410 170" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="5,4"/>
+      <path d="M 677 220 L 677 170" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="5,4"/>
+    </svg>
+    <div class="diagram-caption">Figure 1. UML Class Diagram of the Strategy Pattern implemented in SkillLink&rsquo;s Provider Ranking module.</div>
+  </div>
+
+  <h3>3.6 Source Code Snippets &amp; Explanations</h3>
+  <p><strong>1. Strategy Interface (<code>app/Services/Ranking/ProviderRankingStrategyInterface.php</code>):</strong> Enforces a uniform contract across all ranking algorithms.</p>
+<pre><code>interface ProviderRankingStrategyInterface
+{
+    public function key(): string;
+    public function label(): string;
+    public function calculateScore(
+        ?float $distanceKm, ?bool $available, ?float $averageRating, int $reviewCount, float $rangeKm
+    ): float;
+    public function compare(array $a, array $b): int;
+}</code></pre>
+
+  <p><strong>2. Strategy Context (<code>app/Services/ProviderRanking.php</code>):</strong> Resolves the active strategy dynamically and delegates scoring and sorting without conditional branching.</p>
+<pre><code>public function __construct(
+    private BookingSlot $slots,
+    private ServiceQualificationStatus $qualifications,
+    private WeeklyAvailability $availability
+) {
+    $this->registerStrategy(new BalancedRankingStrategy());
+    $this->registerStrategy(new TopRatedRankingStrategy());
+    $this->registerStrategy(new NearestDistanceRankingStrategy());
+}
+
+public function rank(Skill $category, string $area, ?float $jobLat, ?float $jobLng,
+    ?CarbonImmutable $requestedAt, int $viewerId, ?string $strategyKey = null): Collection
+{
+    $strategy = $this->resolveStrategy($strategyKey);
+    // ... maps each candidate provider using $strategy->calculateScore(...)
+    //     and orders results via ->sort(fn ($a, $b) => $strategy->compare($a, $b))
+}</code></pre>
+
+  <h3>3.7 Benefits and Limitations</h3>
+  <ul>
+    <li><strong>Benefits:</strong> (1) Upholds the <em>Open/Closed Principle</em> &mdash; new strategies (e.g., <em>Most Bookings Completed</em>) can be added without modifying existing strategy classes; (2) Upholds <em>Single Responsibility</em> &mdash; separates Eloquent data loading from scoring math; (3) Enables clean, deterministic PHPUnit testing per strategy.</li>
+    <li><strong>Limitations:</strong> (1) Slightly increases the number of PHP classes compared to an inline closure; (2) Requires the UI client and request validator to stay aware of registered strategy keys.</li>
+  </ul>
+
+  <div class="page-break"></div>
+
+  <h2>4. Docker Architecture &amp; Multi-Container Implementation</h2>
+
+  <h3>4.1 Containerization Overview</h3>
+  <p>
+    Unlike traditional virtual machines that virtualize hardware and boot an entire guest operating system per instance, Docker containers share the host Linux/WSL2 kernel while isolating processes, filesystems, and network interfaces. Packaging SkillLink with Docker guarantees that PHP 8.3 extensions, Composer packages, Vite-compiled React assets, Apache routing, and MySQL 8.0 run identically on every machine.
+  </p>
+
+  <h3>4.2 Multi-Container Docker Compose Diagram</h3>
+  <div class="diagram-card">
+    <svg viewBox="0 0 800 235" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Docker Compose Multi-Container Architecture">
+      <defs>
+        <marker id="darrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+        </marker>
+      </defs>
+
+      <!-- Docker Compose Network Box -->
+      <rect x="215" y="14" width="568" height="206" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,4"/>
+      <text x="232" y="34" font-size="10" font-weight="700" fill="#475569">Docker Bridge Network: skilllink-network</text>
+
+      <!-- Web Browser -->
+      <rect x="16" y="64" width="150" height="86" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="91" y="95" font-size="11" font-weight="700" text-anchor="middle" fill="#1e3a8a">Web Browser</text>
+      <text x="91" y="114" font-size="9.5" font-family="Consolas, monospace" text-anchor="middle" fill="#1d4ed8">localhost:8080</text>
+      <text x="91" y="132" font-size="9" text-anchor="middle" fill="#475569">HTTP Requests</text>
+
+      <!-- Web App Container -->
+      <rect x="238" y="52" width="230" height="106" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+      <text x="353" y="76" font-size="11" font-weight="700" text-anchor="middle" fill="#115e59">skilllink-app Container</text>
+      <text x="353" y="94" font-size="9.5" text-anchor="middle" fill="#134e4a">PHP 8.3 + Apache 2.4 (Port 8000)</text>
+      <text x="353" y="111" font-size="9.5" text-anchor="middle" fill="#134e4a">Laravel 12 + React 19 Vite Bundle</text>
+      <text x="353" y="128" font-size="9" font-family="Consolas, monospace" text-anchor="middle" fill="#0f766e">entrypoint.sh (migrate + seed)</text>
+
+      <!-- MySQL Container -->
+      <rect x="538" y="52" width="224" height="106" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="650" y="76" font-size="11" font-weight="700" text-anchor="middle" fill="#9a3412">skilllink-db Container</text>
+      <text x="650" y="95" font-size="9.5" text-anchor="middle" fill="#7c2d12">MySQL 8.0 Official Image</text>
+      <text x="650" y="112" font-size="9.5" text-anchor="middle" fill="#7c2d12">Internal Port 3306 (Healthchecked)</text>
+      <text x="650" y="129" font-size="9" font-family="Consolas, monospace" text-anchor="middle" fill="#c2410c">DB: skilllink</text>
+
+      <!-- Volumes -->
+      <rect x="258" y="176" width="190" height="32" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.3"/>
+      <text x="353" y="196" font-size="9.2" font-weight="700" text-anchor="middle" fill="#1e293b">Volume: skilllink_storage_data</text>
+
+      <rect x="555" y="176" width="190" height="32" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.3"/>
+      <text x="650" y="196" font-size="9.2" font-weight="700" text-anchor="middle" fill="#9a3412">Volume: skilllink_mysql_data</text>
+
+      <!-- Connectors -->
+      <line x1="166" y1="106" x2="234" y2="106" stroke="#1d4ed8" stroke-width="2" marker-end="url(#darrow)"/>
+      <text x="200" y="97" font-size="8.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">8080:8000</text>
+
+      <line x1="468" y1="106" x2="534" y2="106" stroke="#1d4ed8" stroke-width="2" marker-end="url(#darrow)"/>
+      <text x="501" y="97" font-size="8.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">db:3306</text>
+
+      <line x1="353" y1="158" x2="353" y2="174" stroke="#64748b" stroke-width="1.6"/>
+      <line x1="650" y1="158" x2="650" y2="174" stroke="#c2410c" stroke-width="1.6"/>
+    </svg>
+    <div class="diagram-caption">Figure 2. Multi-Container Docker Compose Architecture showing port mapping, internal DNS networking, and persistent volumes.</div>
+  </div>
+
+  <h3>4.3 Configuration Summary (Dockerfile &amp; Docker Compose)</h3>
+  <ul>
+    <li><strong>Multi-Stage <code>Dockerfile</code>:</strong> Stage 1 (<code>node:22-alpine</code>) builds the production React/Tailwind bundle via <code>npm ci &amp;&amp; npm run build</code>. Stage 2 (<code>php:8.3-apache</code>) installs <code>pdo_mysql</code>, <code>pdo_sqlite</code>, <code>gd</code>, <code>zip</code>, <code>mbstring</code>, and <code>bcmath</code>, configures Apache on port <code>8000</code>, installs Composer dependencies, copies compiled assets, and executes <code>docker/entrypoint.sh</code>.</li>
+    <li><strong>Port Mapping:</strong> Maps host port <code>8080</code> to container port <code>8000</code> (<code>8080:8000</code>) for browser access, and <code>33060:3306</code> for optional MySQL client inspection.</li>
+    <li><strong>Environment Variables &amp; Secret Protection:</strong> Database credentials and app settings are injected via environment variables in <code>docker-compose.yml</code> and documented in <code>.env.example</code>. Real <code>.env</code> files are excluded via <code>.gitignore</code> and <code>.dockerignore</code>.</li>
+    <li><strong>Persistent Volumes:</strong> <code>skilllink_mysql_data</code> persists <code>/var/lib/mysql</code> across container restarts and removals; <code>skilllink_storage_data</code> persists uploaded files and the generated application key.</li>
+  </ul>
+
+  <h2>5. Implementation &amp; Verification Results</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Verification Area</th>
+        <th style="width: 38%;">Docker / Test Command</th>
+        <th>Observed Outcome</th>
+        <th style="width: 11%;">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Image Build</strong></td>
+        <td><code>docker compose up --build -d</code></td>
+        <td>Multi-stage build compiled Vite assets and built <code>skilllink-app:latest</code> cleanly.</td>
+        <td><span class="badge-pass">PASSED</span></td>
+      </tr>
+      <tr>
+        <td><strong>Multi-Container Startup</strong></td>
+        <td><code>docker compose ps</code></td>
+        <td><code>skilllink-db</code> healthy on 3306; <code>skilllink-app</code> running on <code>0.0.0.0:8080-&gt;8000/tcp</code>.</td>
+        <td><span class="badge-pass">PASSED</span></td>
+      </tr>
+      <tr>
+        <td><strong>DB Migration &amp; Seeding</strong></td>
+        <td><code>docker compose logs app</code></td>
+        <td>Connected to <code>db:3306</code>, applied all 26 migrations, and seeded 18 skills + Butuan demo accounts.</td>
+        <td><span class="badge-pass">PASSED</span></td>
+      </tr>
+      <tr>
+        <td><strong>Web Accessibility</strong></td>
+        <td><code>http://localhost:8080</code></td>
+        <td>Landing page, authentication, Provider Discovery, Strategy dropdown, and Booking flow return HTTP 200.</td>
+        <td><span class="badge-pass">PASSED</span></td>
+      </tr>
+      <tr>
+        <td><strong>Strategy Pattern Suite</strong></td>
+        <td><code>docker exec skilllink-app php artisan test --filter=ProviderRanking</code></td>
+        <td>All feature &amp; Strategy Pattern tests pass (verifying <code>balanced</code>, <code>top_rated</code>, and <code>nearest</code> ordering).</td>
+        <td><span class="badge-pass">PASSED</span></td>
+      </tr>
+      <tr>
+        <td><strong>Volume Persistence</strong></td>
+        <td><code>docker compose down</code> &rarr; <code>docker compose up -d</code></td>
+        <td>Users, provider profiles, reviews, and appointments persisted intact in <code>skilllink_mysql_data</code>.</td>
+        <td><span class="badge-pass">PASSED</span></td>
+      </tr>
+      <tr>
+        <td><strong>Container Lifecycle</strong></td>
+        <td><code>docker ps</code>, <code>logs</code>, <code>inspect</code>, <code>stop</code>, <code>start</code></td>
+        <td>Verified container inspection, log streaming, graceful stop, and restart recovery.</td>
+        <td><span class="badge-pass">PASSED</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+</body>
+</html>

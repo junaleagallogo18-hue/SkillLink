@@ -14,6 +14,7 @@ import ProjectPlanner from '../../Components/ProjectPlanner';
 import NotificationsView from './NotificationsView';
 import JobContextFields, { JobLocationEditor } from './JobContextFields';
 import { ServiceQualificationBadge, ServiceQualificationFilter } from '../../Components/ServiceQualification';
+import { ProviderRankingStrategyFilter } from '../../Components/ProviderRankingStrategyFilter';
 import { groupCategories, searchCategories } from './catalog';
 import { marketplacePhoto as asset, servicePhoto } from './marketplaceImages';
 import DesktopWorkspace from '../../Layouts/DesktopWorkspace';
@@ -80,7 +81,7 @@ function ProviderCard({ provider, onBooking }) {
 
 export default function DesktopDashboard({
     user, appointment, categories, selectedCategory, onSelectCategory, repairers,
-    jobContext, onJobContextChange, onConfirmLocation, onCancelLocationEdit, locationEdit, suggestionsLoading, suggestionsError, qualificationFilter, onQualificationFilterChange,
+    jobContext, onJobContextChange, onConfirmLocation, onCancelLocationEdit, locationEdit, suggestionsLoading, suggestionsError, qualificationFilter, onQualificationFilterChange, rankingStrategy, onRankingStrategyChange,
     onRepairerSelect, onSwitchToWork, conversations, notifications, unreadNotificationsCount,
     onOpenNotification, history, completionJobs, pendingReviewsCount,
 }) {
@@ -236,7 +237,8 @@ export default function DesktopDashboard({
                                 onConfirm={location => { onConfirmLocation(location); setEditingLocation(false); }}
                                 onCancel={jobContext.area ? () => { onCancelLocationEdit(); setEditingLocation(false); } : undefined} />
                             : <><JobContextFields value={jobContext} onChange={onJobContextChange} onEdit={() => setEditingLocation(true)} />
-                                <ServiceQualificationFilter value={qualificationFilter} onChange={onQualificationFilterChange} /></>)}
+                                <ServiceQualificationFilter value={qualificationFilter} onChange={onQualificationFilterChange} />
+                                <ProviderRankingStrategyFilter value={rankingStrategy} onChange={onRankingStrategyChange} /></>)}
                     </aside>
                     <section className="sl-market-results" aria-label="Suggested providers" aria-busy={suggestionsLoading}>
                         <div className="sl-market-section-heading"><h2>{selectedCategory?.name || 'Suggested providers'}</h2>

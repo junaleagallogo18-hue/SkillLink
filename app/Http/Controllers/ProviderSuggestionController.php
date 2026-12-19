@@ -23,6 +23,7 @@ class ProviderSuggestionController extends Controller
             'longitude' => PilotAreaResolver::LONGITUDE,
             'scheduled_at' => ['nullable', 'date_format:Y-m-d H:i'],
             'qualification' => ['nullable', Rule::in(['all', ...ServiceQualificationStatus::STATUSES])],
+            'strategy' => ['nullable', Rule::in(ProviderRanking::strategyKeys())],
         ]);
         $requestedAt = isset($data['scheduled_at']) ? $slots->fromInput($data['scheduled_at']) : null;
         if ($requestedAt?->isPast()) {
@@ -30,15 +31,17 @@ class ProviderSuggestionController extends Controller
         }
         $category = Skill::catalog()->where('slug', $data['category'])->firstOrFail();
         $area = $resolver->resolve((float) $data['latitude'], (float) $data['longitude'], $data['area'] ?? null);
+        $strategy = $data['strategy'] ?? ProviderRanking::DEFAULT_STRATEGY;
 
         $providers = $ranking->rank(
-            $category, $area, (float) $data['latitude'], (float) $data['longitude'], $requestedAt, $request->user()->user_id
+            $category, $area, (float) $data['latitude'], (float) $data['longitude'], $requestedAt, $request->user()->user_id, $strategy
         );
         $qualification = $data['qualification'] ?? 'all';
 
         return response()->json([
             'providers' => $qualification === 'all' ? $providers : $providers->where('qualification_status', $qualification)->values(),
             'distance_range_km' => config('pilot_areas.distance_range_km'),
+            'strategy' => $strategy,
         ])->header('Cache-Control', 'private, no-store');
     }
 }
